@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ninjutsu Survivor</title>
+<meta name="claude:search" content="A playable browser game in Japanese ink wash: a ninja survives 10 minutes against a night parade of demons and oni. A roguelike survivor in the style of Vampire Survivors with crafting: learn fire, water, wind, earth and lightning, mix them into 20 jutsu, raise a tier 3 jutsu to its ultimate form, press secret arts, finish side quests and face the Oni King.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yuji+Boku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" aria-label="Game"></canvas>
+<div id="stick" hidden><i></i></div>
+
+<div id="hud" hidden>
+  <div class="xpbar"><i id="xp"></i><span>Level <b id="level">1</b></span></div>
+  <div id="quest" hidden>
+    <b id="questname"></b><span id="questtext"></span>
+    <div class="track"><i id="questbar"></i></div>
+    <small><span id="questcount"></span><span id="questleft"></span></small>
+  </div>
+  <div class="middle">
+    <div id="time" role="timer">0:00</div>
+    <div id="boss" hidden><span id="bossname"></span><div><i id="bosshp"></i></div></div>
+    <span id="frenzy" hidden></span>
+  </div>
+  <div class="corner"><div class="counts"><span><b id="kills">0</b> slain</span><span><b id="gates">0</b> sealed</span></div><button data-act="chart">Chart <kbd>E</kbd></button><button data-act="pause">Pause</button></div>
+  <canvas id="map" aria-hidden="true"></canvas>
+  <div id="controls">
+    <button data-act="forge" id="combinable" hidden>Combine <kbd>C</kbd></button>
+    <div id="abilities"></div>
+  </div>
+</div>
+<div id="cutin" class="art"><canvas id="eyes" aria-hidden="true"></canvas><span class="kanji" lang="ja" aria-hidden="true"></span><span class="name"></span></div>
+<div id="call" class="art"><span class="kanji" lang="ja" aria-hidden="true"></span><span class="name"></span></div>
+<div id="tally" class="art"></div>
+<div id="trophy" aria-live="polite"><i lang="ja" aria-hidden="true"></i><span><em>Trophy</em><b></b><span></span></span></div>
+<div id="announce" class="flash" aria-live="polite"></div>
+<div id="hint" class="flash" aria-live="polite"></div>
+
+<main id="title" class="screen">
+  <canvas id="poster" aria-hidden="true"></canvas>
+  <div class="intro">
+    <h1>Ninjutsu Survivor</h1>
+    <p class="parade" lang="ja" aria-hidden="true">百鬼夜行</p>
+    <p>A hundred demons march tonight. Last 10 minutes and bring down the Oni King. Your jutsu cast themselves. Mix two elements into a tier 2 jutsu, mix two of those into tier 3, then choose its ultimate form.</p>
+    <div class="row between"><h2>Choose an element</h2><div class="row"><button data-act="chart">Chart</button><button data-act="settings">Settings</button></div></div>
+    <div id="starts"></div>
+    <p class="keys"><b>Keyboard:</b> WASD or arrows to move, 1 to 5 for secret arts, C to combine, E for the chart, Esc to pause.<br><b>Touch:</b> drag to move, tap the round buttons for secret arts.</p>
+  </div>
+</main>
+
+<section id="levelup" class="screen" role="dialog" aria-labelledby="choosetitle" hidden>
+  <div class="heading">
+    <h2 id="choosetitle"></h2>
+    <div class="row buttons">
+      <button data-act="forge" id="openforge" class="main">Combine <kbd>C</kbd> <span id="readypairs"></span></button>
+      <button data-act="chart" id="openchart">Chart <kbd>E</kbd></button>
+      <button data-act="reroll" id="reroll">Reroll <kbd>R</kbd> <span id="rerolls"></span></button>
+    </div>
+  </div>
+  <p id="chooselead" hidden></p>
+  <div id="cards"></div>
+  <ul id="heldnow"></ul>
+</section>
+
+<section id="forge" class="screen" role="dialog" aria-labelledby="forgetitle" hidden>
+  <div class="sheet">
+    <h2 id="forgetitle">Combine jutsu</h2>
+    <ol id="tiers"><li><b>Tier 1</b>Elements. Two at level 3 mix into tier 2.</li><li><b>Tier 2</b>Two with every element at 4 mix into tier 3.</li><li><b>Tier 3</b>With every element at 5, choose its ultimate form.</li></ol>
+    <p>Only jutsu of the same tier mix. The result keeps every element and level, frees a slot and readies its secret art.</p>
+    <div id="forgemade" class="made"></div>
+    <p id="forgeempty">Nothing to mix yet: you need two jutsu of the same tier.</p>
+    <ul id="forgepairs"></ul>
+    <ul id="forgelonely"></ul>
+    <div class="row buttons"><button data-act="resume" class="main" id="forgeback"></button><button data-act="chart">Jutsu chart</button></div>
+  </div>
+</section>
+
+<section id="chart" class="screen" role="dialog" aria-labelledby="charttitle" hidden>
+  <header>
+    <h2 id="charttitle">Jutsu chart</h2>
+    <span id="chartfound"></span>
+    <button data-act="resume" class="main" id="chartback"></button>
+  </header>
+  <div id="chartboard">
+    <div class="canvas">
+      <svg aria-hidden="true">
+        <g id="chartlines"></g>
+      </svg>
+      <div id="chartrings"></div>
+    </div>
+  </div>
+  <div id="chartpanel"></div>
+</section>
+
+<section id="paused" class="screen" role="dialog" aria-labelledby="pausedtitle" hidden>
+  <div class="sheet">
+    <h2 id="pausedtitle">Paused</h2>
+    <div class="row buttons">
+      <button data-act="resume" class="main">Resume</button>
+      <button data-act="chart">Jutsu chart</button>
+      <button data-act="settings">Settings</button>
+      <button data-act="title">End run</button>
+    </div>
+    <h3>Your jutsu</h3>
+    <ul id="pausedheld"></ul>
+    <h3>Upgrades</h3>
+    <ul id="pausedboons"></ul>
+    <h3>Trophies</h3>
+    <ul id="pausedtrophies"></ul>
+    <h3>Unique abilities</h3>
+    <ul id="pausedrelics"></ul>
+  </div>
+</section>
+
+<section id="settings" class="screen" role="dialog" aria-labelledby="settingstitle" hidden>
+  <div class="sheet">
+    <h2 id="settingstitle">Settings</h2>
+    <div id="options"></div>
+    <div class="row buttons"><button data-act="resume" class="main" id="settingsback"></button></div>
+  </div>
+</section>
+
+<section id="result" class="screen" role="dialog" aria-labelledby="verdict" hidden>
+  <div class="sheet">
+    <h2 id="verdict"></h2>
+    <dl id="summary"></dl>
+    <h3>Damage by jutsu</h3>
+    <ul id="damage"></ul>
+    <div class="row buttons"><button data-act="title" class="main">Play again</button></div>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

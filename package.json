@@ -1,0 +1,18 @@
+{
+  "name": "ninjutsu-survivor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A roguelike survivor in Japanese ink wash: mix five elements into ninjutsu and last ten minutes against a night parade of demons.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node tests/serve.mjs",
+    "test": "node --test tests/rules.test.mjs",
+    "test:browser": "node tests/flow.mjs",
+    "simulate": "node tests/sim.mjs",
+    "bench": "node tests/bench.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
