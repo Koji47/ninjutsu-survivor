@@ -45,6 +45,7 @@ An ultimate path that never stops uses `always` instead of `art`. Its attack goe
 2. Draw a sprite with the same id in `render/sprites.js`, with two frames for walking.
 3. For a special attack, add a function to `MINDS` in `sim/minds.js` and name it as `ai`. Use `channel` for the rhythm of winding up and letting go, and `world.hazards` for attacks that are marked on the ground.
 4. Give it a `name` and a `hint`, which are shown when it first appears.
+5. Describe it in `DEMONS` in `data/guide.js`. A test fails until it is there.
 
 ## A new upgrade, unique ability, trophy or quest
 
@@ -52,6 +53,8 @@ An ultimate path that never stops uses `always` instead of `art`. Its attack goe
 - **Unique ability:** add it to `RELICS` in `data/quests.js`, and what it does to `sim/relics.js`.
 - **Trophy:** add it to `TROPHIES`. One with a `stat` needs no more code. Anything else goes in `sim/trophies.js`.
 - **Quest:** add it to `QUESTS`, and how it is counted to `sim/quests.js`.
+
+A new pickup also needs a line in `PICKUPS` in `data/guide.js`. The guide finds upgrades, trophies, quests and unique abilities by itself.
 
 ## A new sprite or sound
 

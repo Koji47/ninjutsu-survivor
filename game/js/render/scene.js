@@ -456,7 +456,7 @@ export class Scene {
   /** The scarf is a chain that follows the neck and flutters. */
   trailScarf(p, dt, alpha) {
     const { scarf } = this;
-    let px = p.x - p.side * 9, py = p.y - 6 - p.lift;
+    let px = p.x - p.side * 9, py = p.y - 9 - p.lift;
     if (Math.hypot(scarf[0].x - px, scarf[0].y - py) > 200) for (const s of scarf) { s.x = px; s.y = py; }
     for (let k = 0; k < SCARF; k++) {
       const s = scarf[k];

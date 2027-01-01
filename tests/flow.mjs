@@ -81,6 +81,7 @@ before = await state(page); await page.keyboard.down('d'); await page.keyboard.p
 console.log('Shadow Step moved', Math.round((await state(page)).x - before.x));
 assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ninjutsu-survivor')).found.length), 4, 'discoveries are saved');
 await page.keyboard.press('p'); await page.click('#paused [data-act=chart]'); await page.keyboard.press('Escape'); assert.equal((await state(page)).mode, 'paused');
+await page.click('#paused [data-act=guide]'); await page.click('#guideback'); assert.equal((await state(page)).mode, 'paused');
 // Settings, from the pause menu: they work at once, and are remembered.
 await page.click('#paused [data-act=settings]'); assert.equal((await state(page)).mode, 'settings');
 const read = () => page.evaluate(() => ({ aim: ninja.game.world.autoAim, width: Math.round(ninja.scene.view.width), shakes: ninja.scene.shakes, map: !document.getElementById('map').hidden, saved: JSON.parse(localStorage.getItem('ninjutsu-survivor')) }));
@@ -99,6 +100,16 @@ await page.evaluate(() => { const w = ninja.game.world; w.totals.stone = 5432; w
 await until(page, 'result'); await page.waitForTimeout(300); await page.screenshot({ path: 'test-results/result.png' });
 await page.click('#result [data-act=title]');
 await page.reload(); await page.waitForTimeout(900); await page.evaluate(async () => { window.rules = await import('/js/sim/progression.js'); });
+// The guide: every tab fills in, with its drawings, and both ways out lead back.
+await page.click('#title [data-act=guide]'); assert.equal((await state(page)).mode, 'guide');
+for (const tab of await page.locator('#guidetabs button').all()) {
+  await tab.click();
+  assert.equal(await tab.getAttribute('aria-selected'), 'true');
+  assert.ok((await page.textContent('#guidepage')).length > 300);
+  assert.doesNotMatch(await page.textContent('#guidepage'), /undefined|NaN|Infinity/);
+  assert.equal(await page.locator('#guidepage .picture:not(:has(canvas))').count(), 0);
+}
+await page.keyboard.press('Escape'); assert.equal((await state(page)).mode, 'title');
 await page.click('#title [data-act=settings]'); assert.equal((await state(page)).mode, 'settings');
 assert.equal(await page.getAttribute('[data-set=autoAim]', 'aria-checked'), 'false', 'remembered after a reload');
 await page.click('[data-set=autoAim]'); await page.click('#settingsback'); assert.equal((await state(page)).mode, 'title');

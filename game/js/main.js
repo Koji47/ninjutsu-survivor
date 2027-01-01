@@ -26,7 +26,7 @@ const saved = (() => {
 })();
 const DEAF = 350; // milliseconds after cards appear in which number keys, just used for secret arts, are ignored
 
-/** won: trophies whose message waits for the cards to close. shown: the one on screen now, { trophy, until }. mastered: a mix whose name waits for the cards to close. met: kinds of captain seen in this run. mode: 'title' | 'playing' | 'choosing' | 'forge' | 'chart' | 'paused' | 'settings' | 'ending' | 'result' */
+/** won: trophies whose message waits for the cards to close. shown: the one on screen now, { trophy, until }. mastered: a mix whose name waits for the cards to close. met: kinds of captain seen in this run. mode: 'title' | 'playing' | 'choosing' | 'forge' | 'chart' | 'guide' | 'paused' | 'settings' | 'ending' | 'result' */
 const game = { mode: 'title', world: null, cards: [], relics: null, trophies: null, choosing: false, back: '', openedAt: 0, endTimer: 0, mastered: null, met: new Set(), won: [], shown: null };
 
 const poster = document.getElementById('poster');
@@ -227,10 +227,17 @@ const actions = {
       game.mode = 'choosing';
       if (game.cards.length) screens.levelUp(game.world, game.cards);
       else dealCards();
-    } else if (game.mode === 'settings') {
+    } else if (game.mode === 'settings' || game.mode === 'guide') {
       if (game.world) showPause();
       else actions.title();
     } else if (game.mode === 'paused' || game.mode === 'forge') play();
+  },
+
+  /** Opens the guide, from the title or the pause menu. */
+  guide() {
+    if (game.mode !== 'title' && game.mode !== 'paused') return;
+    game.mode = 'guide';
+    screens.guide(!!game.world);
   },
 
   /** Opens the settings, from the title or the pause menu. */

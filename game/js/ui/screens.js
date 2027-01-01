@@ -15,6 +15,7 @@ import { paintEyes } from '../render/cutin.js';
 import { applyCard, jutsuAt } from '../sim/progression.js';
 import { Abilities } from './abilities.js';
 import { Chart } from './chart.js';
+import { Guide } from './guide.js';
 import { lonely, nextStep, pairRows, pairs } from './forge.js';
 import { Minimap } from './minimap.js';
 import { $, boonLines, clock, compact, emblem, emblemOf, listed, look, lookOf, play, sides, title } from './parts.js';
@@ -27,6 +28,7 @@ export class Screens {
     this.cache = {};
     this.minimap = new Minimap($('map'));
     this.chartView = new Chart(book);
+    this.guideView = new Guide();
     this.abilities = new Abilities((slot) => actions.art(slot));
     $('starts').innerHTML = ELEMENTS.map((id) =>
       `<button data-start="${id}">${emblem(id)}<b>${JUTSU[id].name}</b><small>${ARTS[id].name}</small></button>`).join('');
@@ -42,7 +44,7 @@ export class Screens {
     });
   }
 
-  /** Shows one overlay ('title', 'levelup', 'forge', 'chart', 'paused', 'settings', 'result') or none. */
+  /** Shows one overlay ('title', 'levelup', 'forge', 'chart', 'guide', 'paused', 'settings', 'result') or none. */
   show(name) {
     for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== name;
     $('hud').hidden = name === 'title';
@@ -228,6 +230,15 @@ export class Screens {
     if (!world) $('hud').hidden = true;
     this.chartView.open(world?.held ?? []);
     $('chartback').focus({ preventScroll: true });
+  }
+
+  /** Everything there is to know about the game. */
+  guide(fromPause) {
+    $('guideback').textContent = fromPause ? 'Back' : 'Back to the title';
+    this.show('guide');
+    if (!fromPause) $('hud').hidden = true;
+    this.guideView.open();
+    $('guideback').focus({ preventScroll: true });
   }
 
   // ---- Pause and results ------------------------------------------------

@@ -35,6 +35,8 @@ The browser needs WebGL 2. Fonts come from Google Fonts, and the game falls back
 | Pause | Esc or P | Pause button | |
 | Sound on or off | M | Settings | |
 
+The **Guide** button on the title screen and in the pause menu explains everything in the game: elements, mixes, demons, bosses, pickups and upgrades.
+
 Jutsu cast themselves. You steer, choose cards, decide what to mix, and press secret arts.
 
 ## How a run works

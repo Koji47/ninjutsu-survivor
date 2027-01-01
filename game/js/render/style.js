@@ -13,7 +13,7 @@ export const STYLE = {
     eye: '#ff4a26', glare: '#ffd9a0', paper: '#f1e7cf', leaf: '#77736a', leafDark: '#4c4943', stone: '#a7a297', stoneDark: '#736f66',
     fur: '#f8f4ea', furShade: '#cbc4b6',
     moss: '#7ba05b', mossDark: '#4d6e3d', wisp: '#a5dbe6', wispDark: '#4796b3', lantern: '#eeb55a', lanternDark: '#c47a2c',
-    rose: '#cf7583', roseDark: '#93435a', umber: '#7a5240', umberDark: '#4d3128',
+    rose: '#cf7583', roseDark: '#93435a', lime: '#b5c265', limeDark: '#7d8a3c', hairRed: '#c2506a', hairRedDark: '#7c2340', teal: '#23988a', tealDark: '#11605a', tealLight: '#7fd0bd', umber: '#7a5240', umberDark: '#4d3128',
   },
   /** Effects, pickups and unique abilities, used to tint attack sprites. The colours of jutsu are in data/jutsu.js. */
   magic: {

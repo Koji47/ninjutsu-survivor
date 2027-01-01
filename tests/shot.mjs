@@ -1,5 +1,5 @@
 // Pictures of the real page: node shot.mjs <scene> <out.png> [width] [height] [touch]
-// Scenes: captain:<kind>, prize, trophy (won from a captain), trophies (a boss's choice), made:<a>&<b> (the moment of combining), mastered, title, play:<ids with levels, such as fire5,steam35,ice3+fire4>, boss, cards, relics, forge, chart:<held>:<picked>, pause, settings, result
+// Scenes: captain:<kind>, prize, trophy (won from a captain), trophies (a boss's choice), made:<a>&<b> (the moment of combining), mastered, title, guide:<tab>:<pixels down>, play:<ids with levels, such as fire5,steam35,ice3+fire4>, boss, cards, relics, forge, chart:<held>:<picked>, pause, settings, result
 import { launch } from './browser.mjs';
 import { serve } from './serve.mjs';
 const [, , scene = 'title', out = 'test-results/shot.png', W = 1280, H = 720, touch] = process.argv;
@@ -11,7 +11,12 @@ page.on('pageerror', (e) => console.log('PAGEERR', e.stack));
 await page.addInitScript(() => localStorage.setItem('ninjutsu-survivor', JSON.stringify({ muted: true, found: ['steam', 'ice'] })));
 await page.goto(site.url);
 await page.waitForTimeout(1200);
-if (scene !== 'title') {
+if (scene.startsWith('guide')) {
+  const [, chapter, down = 0] = scene.split(':');
+  await page.click('#title [data-act=guide]');
+  if (chapter) await page.click(`[data-chapter=${chapter}]`);
+  await page.evaluate((y) => { document.getElementById('guidepage').scrollTop = y; }, +down);
+} else if (scene !== 'title') {
   console.log(await page.evaluate(async ({ scene }) => {
     const { jutsuAt } = await import('/js/sim/progression.js'), { JUTSU } = await import('/js/data/jutsu.js');
     const [kind, given, time = '300'] = scene.split(':'), held = (kind !== 'captain' && given) || 'fire5,typhoon3,lightning4,ice5,steam3';

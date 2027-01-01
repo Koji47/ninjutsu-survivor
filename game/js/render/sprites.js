@@ -78,61 +78,122 @@ function lumpy(radius, bumps, depth, turn = 0) {
 /** Frames 0-3 run, then the poses arts use. */
 export const POSE = { slash: 4, cast: 5, leap: 6 };
 
-/** The ninja. The body is drawn from the back to the front: far arm, legs, robe, near arm, head. */
-function player(p, frame) {
-  if (frame > 3) return [slashPose, castPose, leapPose][frame - 4](p);
-  const s = [0, 1, 0, -1][frame], bob = frame % 2 ? -1.5 : 0;
-  p.at(0, bob, 0, 1, () => {
-    p.line('wood', 3.4, 'M-17 -9L-8 0').line('metal', 3, 'M-8 0L13 19').line('gold', 5, 'M-9 -3L-6 1');
-    p.line('clothLight', 5.6, `M8 0Q17 1 ${18 + s * 3} ${6 - s * 2}`).oval('skin', 18.6 + s * 3, 6.4 - s * 2, 2.9); // far arm
+/** Lengths of the ninja's bones in world units, and where the limbs start. The far side is the one away from us. */
+const ARM = [8.6, 8.2], LEG = [7, 7.2], NEAR_SHOULDER = [-7.4, -5.4], FAR_SHOULDER = [7, -5.8], HIPS = [[-3.6, 8], [3.8, 8]];
+
+/**
+ * Two bones from (x, y). `swing` is the angle of the first one from straight down, and forward is positive.
+ * `bend` turns the second one on from there: an elbow only bends forward (positive) and a knee only back (negative).
+ */
+function bones([x, y], [upper, lower], swing, bend) {
+  const mx = x + Math.sin(swing) * upper, my = y + Math.cos(swing) * upper;
+  return { x, y, mx, my, ex: mx + Math.sin(swing + bend) * lower, ey: my + Math.cos(swing + bend) * lower, turn: swing + bend };
+}
+
+/** An arm: sleeve to the elbow, wrapped forearm, and a hand with its thumb on the front. `near` arms get a line that parts them from the body. */
+function arm(p, shoulder, swing, bend, { near = false, grip = false } = {}) {
+  const b = bones(shoulder, ARM, swing, bend), upper = `M${b.x} ${b.y}L${b.mx} ${b.my}`, lower = `M${b.mx} ${b.my}L${b.ex} ${b.ey}`;
+  if (near) p.line('dark', 9.4, upper).line('dark', 7.8, lower);
+  p.at(b.ex, b.ey, -b.turn, 1, () => {
+    if (near) p.oval('dark', 0, 2.6, 4, 4.4);
+    p.oval('skin', 0, 2.6, 2.9, 3.3);
+    if (!grip) p.line('skin', 2, 'M1.6 1L3.5 3.4');
   });
-  p.line('cloth', 7.5, `M-3 9L${-3 - s * 7} ${19 - Math.max(0, s) * 4}`).line('cloth', 7.5, `M4 9L${4 + s * 7} ${19 - Math.max(0, -s) * 4}`);
-  p.line('white', 3, `M${-6 - s * 7} ${17 - Math.max(0, s) * 4}h5`).line('white', 3, `M${2 + s * 7} ${17 - Math.max(0, -s) * 4}h5`);
-  p.at(0, bob, 0, 1, () => {
-    p.fill('cloth', 'M-10 -4Q0 -9 10 -4L9 11Q0 15 -9 11Z');
-    p.line('clothLight', 2.2, 'M-5 -4L4 7M6 -4L0 3');
-    p.line('sash', 4.2, 'M-9 8Q0 12 9 8').line('sash', 3, 'M-7 9L-12 16');
-    p.line('dark', 8.4, `M-7 0Q-14 4 ${-11 - s * 5} 11`).line('cloth', 6, `M-7 0Q-14 4 ${-11 - s * 5} 11`).oval('skin', -11 - s * 5, 12, 3); // near arm
-    p.oval('cloth', 0, -13, 14, 12.5);
-    p.fill('clothLight', 'M-13 -17Q-4 -27 8 -23Q-3 -21 -9 -12Z');
-    p.fill('skin', 'M-2 -17Q8 -20 14 -14Q14 -9 9 -8Q2 -8 -2 -11Z');
-    p.oval('dark', 4, -12.6, 1.9, 2.7).oval('dark', 10.4, -12.8, 1.7, 2.6);
-    p.line('sash', 4, 'M-13 -15Q0 -23 13 -17').fill('metal', 'M2 -23L11 -22L11 -17L2 -18Z');
+  p.line('clothLight', 5.2, lower);
+  p.at(b.mx, b.my, -b.turn, 1, () => p.line('white', 1.5, 'M-2.2 3.4L2.2 4.6M-2.2 6.2L2.2 7.4')); // wrappings
+  p.line('cloth', 6.8, upper);
+  return b;
+}
+
+/** A leg: thigh, wrapped shin and a split-toed shoe that points forward. `flat` is how far the shoe follows the shin. */
+function leg(p, hip, swing, bend, flat = 0.35) {
+  const b = bones(hip, LEG, swing, bend);
+  p.line('cloth', 7.8, `M${b.x} ${b.y}L${b.mx} ${b.my}`).line('cloth', 6.2, `M${b.mx} ${b.my}L${b.ex} ${b.ey}`);
+  p.at(b.ex, b.ey, -b.turn * flat, 1, () => p.fill('darkSoft', 'M-3.4 -1Q0 -3 3 -1Q8 0 8 3.4H-3.6Z'));
+  p.at(b.mx, b.my, -b.turn, 1, () => p.line('white', 1.7, 'M-2.5 3.2h5M-2.5 5.8h5'));
+}
+
+/** The sword in its scabbard, slung across the back. */
+const scabbard = (p) => p.line('dark', 4.4, 'M-9 -7L12 14').line('wood', 3.4, 'M-18 -16L-11 -9').line('gold', 5, 'M-12.6 -7.6L-9.4 -10.8');
+
+/** Chest, crossed collar, sash and the knot of the scarf. */
+function torso(p, lean = 0) {
+  p.at(0, 8, lean, 1, () => {
+    p.fill('cloth', 'M-10.5 -14Q-9 -18 0 -18Q9 -18 10.5 -14L8.4 -2L9.2 4Q0 7.5 -9.2 4L-8 -2Z');
+    p.line('clothLight', 2.2, 'M-5 -16L4.4 -4M6.4 -16L1 -8').line('sash', 4.2, 'M-7.6 -1.6Q0 1.4 7.8 -1.6').line('sash', 2.8, 'M-6 -0.6L-10.5 6');
   });
 }
 
-/** The ninja's head, shared by the poses. */
-function head(p, x, y, tilt = 0) {
+/** The ninja's head: hood, mask, steel headband and eyes that look where it faces. (x, y) is its centre. */
+function head(p, x, y, tilt = 0, fierce = false) {
   p.at(x, y, tilt, 1, () => {
-    p.oval('cloth', 0, 0, 14, 12.5).fill('clothLight', 'M-13 -4Q-4 -14 8 -10Q-3 -8 -9 1Z');
-    p.fill('skin', 'M-2 -4Q8 -7 14 -1Q14 4 9 5Q2 5 -2 2Z');
-    p.oval('dark', 4, 0.6, 2.1, 2.2).oval('dark', 10.4, 0.4, 1.9, 2.1).line('dark', 1.8, 'M0.5 -2.6L6.5 -0.8M8.6 -0.8L13 -2.6');
-    p.line('sash', 4, 'M-13 -2Q0 -10 13 -4').fill('metal', 'M2 -10L11 -9L11 -4L2 -5Z');
+    p.line('sash', 3, 'M-11 -3L-17 -6M-11 -2L-17 1'); // ends of the headband
+    p.line('sash', 5.4, 'M-7 11Q1 14.5 8 10.5'); // scarf round the neck
+    p.fill('cloth', 'M-12.4 0Q-13 -12.4 0.6 -12.8Q13 -12.4 13.4 -0.6Q13.4 7 8 10Q0 13 -7.6 9.6Q-12 6 -12.4 0Z');
+    p.fill('clothLight', 'M-11 -4Q-7 -11.4 3 -11Q-4 -8.6 -8 -0.4Z');
+    p.fill('skin', 'M-2.6 -2.4Q6 -5 12.6 -1.4Q13.4 3.4 8.6 4.4Q1.6 4.4 -2.4 2.4Z');
+    p.oval('dark', 3.6, 0.9, 1.9, 2.4).oval('dark', 9.8, 0.9, 1.7, 2.3).oval('white', 4.3, 0.1, 0.7).oval('white', 10.4, 0.1, 0.6);
+    if (fierce) p.line('dark', 1.7, 'M0.6 -2.4L6 -0.9M8 -0.9L12.2 -2.4');
+    p.line('sash', 4, 'M-12 -2Q0 -9.4 12.8 -4.4').fill('metal', 'M2 -9.6L11 -8.4L10.8 -3.6L2 -4.8Z').line('white', 1.1, 'M3.6 -7.9L9.2 -7.1');
   });
 }
-/** A low lunge at the end of a cut, blade out in front. */
+
+/** One moment of the run: how far each limb swings. Arms swing against the legs. Frame 0 is also how the ninja stands. */
+const RUN = [
+  { near: [-0.12, 0.42], far: [0.16, 0.55], legs: [[-0.12, -0.05], [0.16, -0.12]], bob: 0 },
+  { near: [-0.85, 1.05], far: [0.62, 1.35], legs: [[1.15, -0.35], [-0.95, -0.55]], bob: -1.6 },
+  { near: [-0.1, 0.8], far: [0.12, 0.9], legs: [[0.02, -0.05], [0.45, -1.15]], bob: 0 },
+  { near: [0.55, 1.35], far: [-0.7, 1.05], legs: [[-0.65, -0.75], [0.85, -0.3]], bob: -1.6 },
+];
+
+/** The ninja. The body is drawn from the back to the front: sword, far arm, legs, robe, head, near arm. */
+function player(p, frame) {
+  p.at(0, -0.6, 0, 0.94, () => (frame > 3 ? [slashPose, castPose, leapPose][frame - 4](p) : runPose(p, frame)));
+}
+/** Running, and standing in frame 0. */
+function runPose(p, frame) {
+  const { near, far, legs, bob } = RUN[frame], lean = frame % 2 ? 0.12 : 0;
+  p.at(0, bob, 0, 1, () => {
+    scabbard(p);
+    arm(p, FAR_SHOULDER, ...far);
+    leg(p, HIPS[1], ...legs[1]);
+    leg(p, HIPS[0], ...legs[0]);
+    torso(p, lean);
+    head(p, 1 + lean * 16, -20, lean * 0.5);
+    arm(p, NEAR_SHOULDER, ...near, { near: true });
+  });
+}
+/** A low lunge at the end of a cut: the sword arm straight out in front, the other thrown back for balance. */
 function slashPose(p) {
-  p.line('cloth', 7.5, 'M-5 9L-17 13L-27 18').line('white', 3, 'M-29 17l5 2').line('cloth', 7.5, 'M5 9L16 10L17 19').line('white', 3, 'M15 18h6');
-  p.fill('cloth', 'M-13 1Q0 -10 13 -3L9 12Q-2 15 -12 10Z').line('clothLight', 2.2, 'M-6 -3L5 8M9 -3L1 5').line('sash', 4.2, 'M-11 8Q-2 14 9 9').line('sash', 3, 'M-10 9L-20 6');
-  head(p, 5, -12, 0.12);
-  p.line('cloth', 6, 'M-6 0L-18 -7').oval('skin', -19, -8, 2.8);
-  p.line('cloth', 6, 'M10 1L22 3').oval('skin', 23, 3, 2.8).line('gold', 4.5, 'M24 0L25 6').line('white', 3.6, 'M26 3Q40 1 54 -8');
+  const hand = bones([9, -2], ARM, 1.42, 0.2);
+  leg(p, [-4, 10], -1.05, -0.2, 0.2);
+  leg(p, [5, 10], 1.2, -1.2);
+  p.at(hand.ex, hand.ey, -0.16, 1, () => p.line('dark', 3.4, 'M-5 0H3').line('gold', 4.4, 'M4.6 -3.4V3.4').line('white', 3.6, 'M7 0Q20 0 34 -7'));
+  arm(p, [9, -2], 1.42, 0.2, { grip: true });
+  p.at(1, 3, 0, 1, () => torso(p, 0.3));
+  head(p, 9, -16, 0.14, true);
+  arm(p, [-3.5, -3], -1.25, 0.3, { near: true });
 }
-/** Hands together in a seal. */
+/** Both hands in front of the chest, two fingers raised in a seal. */
 function castPose(p) {
-  p.line('wood', 3.4, 'M-17 -9L-8 0').line('metal', 3, 'M-8 0L13 19').line('gold', 5, 'M-9 -3L-6 1');
-  p.line('cloth', 7.5, 'M-4 9L-11 19').line('cloth', 7.5, 'M5 9L11 19').line('white', 3, 'M-14 18h6M8 18h6');
-  p.fill('cloth', 'M-10 -4Q0 -9 10 -4L10 11Q0 15 -10 11Z').line('sash', 4.2, 'M-9 8Q0 12 9 8').line('sash', 3, 'M-7 9L-13 16');
-  head(p, 1, -13);
-  p.line('cloth', 6, 'M-9 -1L0 5L9 2').line('cloth', 6, 'M10 -1L12 4').oval('skin', 11, 2, 3.4).line('skin', 2.8, 'M10.5 1V-7M13.5 1V-6');
+  scabbard(p);
+  leg(p, [-4, 8], -0.5, -0.1);
+  leg(p, [4, 8], 0.55, -0.2);
+  torso(p);
+  head(p, 1, -20, 0, true);
+  p.line('dark', 7.8, 'M13 2.4L8 0.6').line('clothLight', 5.2, 'M13 2.4L8 0.6').line('dark', 9, 'M8.6 -4.6L13 2').line('cloth', 6.6, 'M8.2 -5L13 2'); // the far elbow points outward, so its forearm comes back to the chest
+  const { ex, ey } = arm(p, NEAR_SHOULDER, 0.35, 1.45, { near: true, grip: true });
+  p.at(ex + 3.4, ey - 0.6, 0, 1, () => p.oval('dark', 0, 0, 4.4).line('dark', 4.8, 'M0 -2V-9').oval('skin', 0, 0, 3.4).line('skin', 1.9, 'M-1 -1V-9M1.2 -1V-8.6'));
 }
-/** Tucked, in the air. */
+/** In the air: knees up, one arm reaching ahead and the other trailing. */
 function leapPose(p) {
-  p.line('wood', 3.4, 'M-19 -11L-10 -2').line('metal', 3, 'M-10 -2L9 17').line('gold', 5, 'M-11 -5L-8 -1');
-  p.line('cloth', 7.5, 'M-4 8L-16 9L-15 18').line('cloth', 7.5, 'M4 8L15 4L12 14').line('white', 3, 'M-17 17h5M10 13h5');
-  p.fill('cloth', 'M-11 -4Q0 -9 10 -4L8 11Q0 14 -9 11Z').line('sash', 4.2, 'M-9 8Q0 12 8 8').line('sash', 3, 'M-8 8L-18 2');
-  head(p, 2, -13, -0.1);
-  p.line('cloth', 6, 'M8 -1L20 -8').oval('skin', 21, -9, 2.8).line('cloth', 6, 'M-8 0L-20 -3').oval('skin', -21, -3, 2.8);
+  scabbard(p);
+  arm(p, FAR_SHOULDER, 1.5, 0.55);
+  leg(p, HIPS[1], 1.35, -1.75);
+  leg(p, HIPS[0], -0.35, -1.25, 0.7);
+  torso(p, 0.14);
+  head(p, 3, -20, -0.06, true);
+  arm(p, NEAR_SHOULDER, -1.15, 0.5, { near: true });
 }
 
 // ---- Demons ---------------------------------------------------------------
@@ -159,14 +220,16 @@ function imp(p, f) {
   p.fill('dark', 'M-9 -5Q3 -2 14 -6Q12 2 3 2Q-6 2 -9 -5Z').fill('white', 'M-7 -5L-5 0L-3 -4ZM0 -4L2 1L4 -4ZM8 -5L9 0L12 -5Z');
 }
 
-/** Nukekubi: a flying demon head trailing a flame of hair. */
+/** Nukekubi: a head that has left its body. It flies jaw first, its hair streaming behind it like the tail of a comet. */
 function kubi(p, f) {
-  const w = f ? 4 : -4;
-  p.fill('hair', `M4 -17Q-10 -19 -17 ${-10 + w}L-31 ${-13 + w}L-22 ${-3 + w * 0.5}L-34 ${3 - w}L-20 ${6 - w * 0.5}L-25 ${14 - w}Q-10 13 0 12Z`);
-  p.fill('bone', 'M3 -14Q1 -27 10 -31Q9 -22 14 -15Z').fill('boneShade', 'M-5 -12Q-10 -22 -5 -28Q-3 -20 2 -16Z');
-  p.fill('plum', 'M-10 -4Q-9 -18 6 -18Q21 -17 22 -4Q22 10 8 14Q-9 11 -10 -4Z').fill('plumDark', 'M-10 -2Q-6 9 8 8Q20 7 22 -2Q22 10 8 14Q-9 11 -10 -2Z');
-  glower(p, 3, 15, -6, 3.3);
-  p.fill('dark', 'M-3 2Q9 6 21 1Q19 11 9 11Q0 10 -3 2Z').fill('white', 'M-1 3L3 9L6 4ZM13 4L16 9L19 2Z');
+  const w = f ? 3.5 : -3.5;
+  p.fill('hairRedDark', `M6 -19Q-9 -24 -20 ${-15 + w}Q-27 ${-13 + w} -35 ${-18 + w}Q-31 ${-8 + w} -25 ${-5 + w * 0.5}Q-33 ${-3 - w} -39 ${2 - w}Q-31 ${6 - w} -24 ${5 - w * 0.5}Q-28 ${10 + w * 0.6} -32 ${15 + w * 0.6}Q-20 ${17 + w * 0.4} -11 11L2 13Z`);
+  p.line('hairRed', 3.6, `M-6 -14Q-17 -17 -27 ${-13 + w}M-9 -2Q-20 -4 -31 ${1 - w}M-9 6Q-17 8 -25 ${11 + w * 0.6}`);
+  p.fill('lime', 'M-5 -7L-15 -13Q-16 -3 -6 2Z').fill('limeDark', 'M-6 -5L-12 -9Q-12 -3 -6 0Z'); // ear
+  p.fill('lime', 'M-9 -5Q-9 -20 6 -20Q22 -19 23 -6Q23 1 20 5L19 12Q9 19 -2 13Q-9 7 -9 -5Z').fill('limeDark', 'M-9 -4Q-5 7 6 8Q15 9 20 5L19 12Q9 19 -2 13Q-9 7 -9 -4Z');
+  p.fill('hairRedDark', 'M-9 -6Q-11 -22 7 -22Q19 -22 22 -12Q14 -18 8 -15Q2 -17 -2 -11Q-5 -11 -6 -5Z').fill('hairRed', 'M2 -20Q-2 -29 6 -32Q5 -28 10 -28Q13 -24 9 -20Z').line('gold', 2.6, 'M2 -21.4L10.6 -21.4'); // fringe and topknot
+  glower(p, 4, 16, -6.4, 3.2);
+  p.fill('dark', 'M-3 2Q9 -1 21 2Q21 11 14 12Q4 13 -1 9Z').fill('white', 'M-1 2L2 6.6L5 1.2ZM13 1.2L16 6.6L19.4 1.8ZM3 11.6L6 5.6L9 12ZM10.6 12L13.4 6L16 11Z');
 }
 
 /** The thief: a tanuki with a straw hat, a striped tail and somebody else's sack. */
@@ -242,18 +305,34 @@ function oni(p, f, { skin, shade, horns, weapon }) {
 const redOni = (p, f) => oni(p, f, { skin: 'vermilion', shade: 'vermilionDark', horns: 2, weapon: 'kanabo' });
 const blueOni = (p, f) => oni(p, f, { skin: 'indigo', shade: 'indigoDark', horns: 1, weapon: 'axe' });
 
-/** Karasu-tengu: a crow in a hermit's cap, spear tucked under for the dive. */
+/**
+ * One wing of the crow tengu: five long feathers fanned out behind a short, light row.
+ * It opens upward from the shoulder at (0, 0); `spread` turns it, and `side` -1 mirrors it.
+ */
+function crowWing(p, x, y, side, spread) {
+  p.at(x, y, 0, [side, 1], () => p.at(0, 0, spread, 1, () => {
+    for (let k = 4; k >= 0; k--) p.at(5 + k * 1.5, -2 - k * 0.6, -0.72 + (4 - k) * 0.3, [1 - Math.abs(k - 3) * 0.09, 1], () => p.fill('tealDark', 'M0 -4.6Q18 -8 33 -1.5Q18 6.4 0 4.6Z').line('teal', 2, 'M8 -0.6L26 -1'));
+    for (let k = 2; k >= 0; k--) p.at(2 + k * 2, -1 - k * 1.4, -0.6 + (2 - k) * 0.5, 1, () => p.fill('teal', 'M-3 -4.6Q10 -7 18 -0.6Q10 5.6 -3 4.6Z'));
+  }));
+}
+
+/** Karasu-tengu: a teal crow goblin in a red mask and a hermit's black cap, talons out for the dive. */
 function karasu(p, f) {
-  const w = f ? 15 : 0;
-  p.line('wood', 3, 'M-20 14L26 -3').fill('metal', 'M24 -6L37 -7L27 1Z');
-  p.fill('darkSoft', `M4 -4Q18 ${-34 + w} 36 ${-38 + w * 1.7}Q34 ${-28 + w * 1.3} 39 ${-21 + w * 1.2}Q29 ${-19 + w} 27 ${-8 + w * 0.6}Q18 -7 10 3Z`).line('leaf', 2.2, `M12 -9Q21 ${-26 + w} 31 ${-29 + w * 1.5}`);
-  p.fill('darkSoft', `M-3 -8Q-17 ${-34 + w} -40 ${-27 + w * 1.5}Q-34 ${-19 + w} -38 ${-11 + w}Q-29 ${-13 + w} -29 ${-3 + w * 0.6}Q-20 -6 -17 4Q-9 1 -2 4Z`).line('leaf', 2.4, `M-8 -8Q-18 ${-22 + w} -31 ${-20 + w * 1.2}M-8 -3Q-18 ${-11 + w} -26 ${-9 + w * 0.8}`);
-  p.line('gold', 2.6, 'M-3 15L-7 23M4 15L2 24').line('gold', 2, 'M-11 24h7M-2 25h7');
-  p.fill('bone', 'M-10 -4Q0 -11 10 -4L11 12Q0 18 -11 12Z').fill('boneShade', 'M-10 -4L-11 12Q-7 15 -3 15Q-6 4 -3 -7Z').line('sash', 3.6, 'M-10 7Q0 11 11 7').oval('gold', 1, 0, 2.6);
-  p.oval('dark', 3, -17, 12, 11).fill('dark', 'M-7 -22L-16 -27L-9 -17L-17 -15L-7 -12Z').line('darkSoft', 2, 'M-5 -12Q1 -7 8 -9');
-  p.fill('gold', 'M11 -22Q25 -22 33 -12Q24 -13 12 -11Z').fill('ochreDark', 'M11 -15Q23 -14 32 -12Q24 -8 12 -9Z');
-  glower(p, 1, 10, -19, 2.7);
-  p.fill('vermilion', 'M-2 -27L8 -28L9 -35L0 -35Z').line('white', 1.6, 'M-3 -27L10 -28');
+  const flap = f ? 0.42 : -0.34, lift = f ? -1.5 : 1;
+  p.at(0, lift, 0, 1, () => {
+    crowWing(p, 8, -1, 1, flap);
+    crowWing(p, -8, -1, -1, flap);
+    p.fill('tealDark', 'M-5 11L-15 24L-7 21L-5 27L1 20L3 13Z'); // tail
+    for (const [x, turn] of [[-1, 0.1], [8, -0.25]]) p.at(x, 14, turn, 1, () => p.line('gold', 3, 'M0 -1V6').line('gold', 2.2, 'M0 6L-4 10.5M0 6L0.6 11.5M0 6L5 9.6'));
+    p.fill('teal', 'M-11 -6Q0 -12 12 -6Q15 7 9 14Q1 19 -7 14Q-14 6 -11 -6Z').fill('bone', 'M0 -5Q9 -6 11 1Q11 10 5 14.5Q-2 10 -2 3Z').line('boneShade', 1.6, 'M1 2Q5 4.5 10 2M1.4 7Q5 9.5 9.4 7');
+    p.line('sash', 2.4, 'M-10 -5Q-2 2 -2 14').oval('white', -5.6, -1, 2.6).oval('white', -2.6, 6, 2.6); // a hermit's sash and its tufts
+    p.fill('teal', 'M-12 -12L-20 -17L-13.4 -18L-18 -25L-9 -23Z').line('tealLight', 2.2, 'M-8 -23Q-4 -26.4 0 -26.6'); // ruff
+    p.fill('teal', 'M-12 -15Q-12 -29 3 -29Q16 -28 16 -15Q15 -5 3 -5Q-11 -5 -12 -15Z').fill('tealDark', 'M-12 -14Q-10 -5 3 -5Q9 -5 12.6 -8Q-2 -8 -6 -20Q-11 -20 -12 -14Z');
+    p.fill('vermilion', 'M-3 -21Q6 -26 15.6 -20Q17 -12 13 -9Q4 -7 -1 -11Z');
+    p.fill('gold', 'M10 -18Q22 -20 29 -9.5Q28.4 -6 25.4 -5.6Q21 -11 11 -11Z').fill('ochreDark', 'M10.6 -12.6Q18 -12 22.4 -8.4Q16 -5.6 10 -8Z');
+    glower(p, 1.6, 10.8, -17.4, 2.3);
+    p.fill('dark', 'M-3.6 -28L-1.6 -36L7 -36.6L9.6 -28.6Q3 -31 -3.6 -28Z').line('sash', 1.6, 'M-5 -26.6Q3 -30.4 11 -27');
+  });
 }
 
 /** Onibi: a cold flame with a face, and two small ones that follow it. */
@@ -693,12 +772,12 @@ const fx = (draw, box, more = {}) => ({ draw, box, frames: 1, tinted: true, ...m
 
 /** Every sprite in the game. Its key is the name used everywhere else, and a demon's key matches its id in data/enemies.js. */
 export const SPRITES = {
-  player: { ...art(player, 60, 7), halo: 2.6 },
-  imp: demon(imp, 38), kubi: demon(kubi, 40), gaki: demon(gaki, 44), skeleton: demon(skeleton, 38), hannya: demon(hannya, 52),
+  player: { ...art(player, 68, 7), halo: 2.6 },
+  imp: demon(imp, 38), kubi: demon(kubi, 44), gaki: demon(gaki, 44), skeleton: demon(skeleton, 38), hannya: demon(hannya, 52),
   redoni: demon(redOni, 56), blueoni: demon(blueOni, 58),
   tengu: demon(tengu, 90), gasha: demon(gasha, 88), kyubi: demon(kyubi, 120), king: demon(king, 122),
   thief: demon(thief, 42),
-  karasu: demon(karasu, 46), onibi: demon(onibi, 42), chochin: demon(chochin, 44), kappa: demon(kappa, 40), kasa: demon(kasa, 50),
+  karasu: demon(karasu, 56), onibi: demon(onibi, 42), chochin: demon(chochin, 44), kappa: demon(kappa, 40), kasa: demon(kasa, 50),
   rokuro: { ...demon(rokuro, 69), frames: 3 }, rokurohead: { ...art(woman, 30), halo: 1.3 }, ushioni: demon(ushioni, 60),
   heal: art(heal, 19), scroll: art(scroll, 23), wardrum: art(warDrum, 19), blasttag: art(blastTag, 23), hourglass: art(hourglass, 21), magnet: art(magnet, 24), trophy: art(trophyMask, 34), greattrophy: art(greatMask, 36),
   torii: art(torii, 112, 2), pine: art(pine, 56), toro: art(toro, 44), deadtree: art(deadTree, 66), rock: art(rock, 40), skulls: art(skulls, 30),

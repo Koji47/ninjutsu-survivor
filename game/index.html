@@ -45,8 +45,8 @@
   <div class="intro">
     <h1>Ninjutsu Survivor</h1>
     <p class="parade" lang="ja" aria-hidden="true">百鬼夜行</p>
-    <p>A hundred demons march tonight. Last 10 minutes and bring down the Oni King. Your jutsu cast themselves. Mix two elements into a tier 2 jutsu, mix two of those into tier 3, then choose its ultimate form.</p>
-    <div class="row between"><h2>Choose an element</h2><div class="row"><button data-act="chart">Chart</button><button data-act="settings">Settings</button></div></div>
+    <p>A hundred demons march tonight. Last 10 minutes and bring down the Oni King.</p>
+    <div class="row between"><h2>Choose an element</h2><div class="row"><button data-act="guide" class="main">Guide</button><button data-act="chart">Chart</button><button data-act="settings">Settings</button></div></div>
     <div id="starts"></div>
     <p class="keys"><b>Keyboard:</b> WASD or arrows to move, 1 to 5 for secret arts, C to combine, E for the chart, Esc to pause.<br><b>Touch:</b> drag to move, tap the round buttons for secret arts.</p>
   </div>
@@ -96,12 +96,22 @@
   <div id="chartpanel"></div>
 </section>
 
+<section id="guide" class="screen" role="dialog" aria-labelledby="guidetitle" hidden>
+  <header>
+    <h2 id="guidetitle">Guide</h2>
+    <div id="guidetabs" role="tablist" aria-label="Subjects"></div>
+    <button data-act="resume" class="main" id="guideback"></button>
+  </header>
+  <div id="guidepage" role="tabpanel" tabindex="0"></div>
+</section>
+
 <section id="paused" class="screen" role="dialog" aria-labelledby="pausedtitle" hidden>
   <div class="sheet">
     <h2 id="pausedtitle">Paused</h2>
     <div class="row buttons">
       <button data-act="resume" class="main">Resume</button>
       <button data-act="chart">Jutsu chart</button>
+      <button data-act="guide">Guide</button>
       <button data-act="settings">Settings</button>
       <button data-act="title">End run</button>
     </div>

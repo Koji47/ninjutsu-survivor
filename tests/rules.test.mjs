@@ -706,3 +706,15 @@ test('the night lasts ten minutes, and the king is the last to come', () => {
   assert.equal(EVENTS.at(-1).at, RUN.length);
   for (let k = 1; k < EVENTS.length; k++) assert.ok(EVENTS[k].at >= EVENTS[k - 1].at);
 });
+
+test('the guide covers every demon, boss, condition and pickup', async () => {
+  const { BOSSES, CONDITIONS, DEMONS, PICKUPS } = await import('../game/js/data/guide.js');
+  const { ENEMIES: all } = await import('../game/js/data/enemies.js'), { JUTSU: jutsu } = await import('../game/js/data/jutsu.js');
+  const { SPRITES } = await import('../game/js/render/sprites.js');
+  const ids = (boss) => Object.keys(all).filter((id) => !!all[id].boss === boss).sort();
+  assert.deepEqual(Object.keys(DEMONS).sort(), ids(false));
+  assert.deepEqual(Object.keys(BOSSES).sort(), ids(true));
+  for (const [id, { name }] of Object.entries(DEMONS)) assert.ok(name ?? all[id].name, id);
+  assert.deepEqual(Object.keys(CONDITIONS).sort(), [...new Set(Object.values(jutsu).flatMap((j) => j.effects))].sort());
+  for (const { sprite } of PICKUPS) assert.ok(SPRITES[sprite], sprite);
+});
