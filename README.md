@@ -16,6 +16,8 @@ npm start
 
 Then open <http://localhost:8080>. Set `PORT` to use another port.
 
+Every push to `main` that changes `game/` runs the rule tests and publishes the game with GitHub Pages, at <https://koji47.github.io/ninjutsu-survivor/>. Only the `game/` folder is served. The workflow is `.github/workflows/pages.yml`.
+
 Opening `game/index.html` straight from the disk does not work, because browsers only load JavaScript modules from a server. Any static host works: upload the contents of `game/`.
 
 The browser needs WebGL 2. Fonts come from Google Fonts, and the game falls back to system fonts when offline.
