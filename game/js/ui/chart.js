@@ -87,8 +87,9 @@ export class Chart {
   pick(id) {
     this.picked = id;
     const now = this.next.filter((n) => n.ready), grows = id ? JUTSU_IDS.filter((big) => JUTSU[big].elements.length === JUTSU[id].elements.length + 1 && JUTSU[id].elements.every((e) => JUTSU[big].elements.includes(e))) : [];
+    const parts = this.partsOf(id);
     this.lines = id
-      ? [...(isMix(id) ? [...new Set(waysToMake(id).flat())].map((from) => ({ from, to: id, kind: 'way' })) : []), ...grows.map((to) => ({ from: id, to, kind: 'into' }))]
+      ? [...parts.filter(isMix).flatMap((to) => this.partsOf(to).map((from) => ({ from, to, kind: 'part' }))), ...parts.map((from) => ({ from, to: id, kind: 'way' })), ...grows.map((to) => ({ from: id, to, kind: 'into' }))]
       : (now.length ? now.slice(0, 4) : this.next.filter((n) => !n.wait)).flatMap((n) => [n.a.id, n.b.id].filter((from) => from !== n.id).map((from) => ({ from, to: n.id, kind: n.ready ? 'way' : 'wait' })));
     const lit = new Set([id, ...this.lines.flatMap((l) => [l.from, l.to])]);
     $('chartrings').classList.toggle('picked', !!id);
@@ -101,6 +102,9 @@ export class Chart {
     this.drawLines();
     if (id) $('chartrings').querySelector(`[data-jutsu="${id}"]`).scrollIntoView({ block: 'nearest' });
   }
+
+  /** Every jutsu of the tier below that can go into `id`; none for an element. */
+  partsOf(id) { return id && isMix(id) ? [...new Set(waysToMake(id).flat())] : []; }
 
   // ---- The panel --------------------------------------------------------
 
@@ -123,7 +127,8 @@ export class Chart {
     return `<div class="about">${held ? emblemOf(held, 'large') : emblem(id, 'large')}<div><h3>${held ? title(held) : name(id)}</h3><small>Tier ${tierOf(id)}. ${mix ? `${listed(elements.map(name))}. ` : ''}${effectText(id)}.</small></div><button data-jutsu="" aria-label="Clear">Clear</button></div>
       ${held ? sides(held, { named: true }) : ''}${held && nextStep(held) ? `<p><b>Next.</b> ${nextStep(held)}</p>` : ''}${known}
       ${mix && !held ? `<h3>${this.held.length ? 'The way from what you have' : 'What it needs'}</h3>${this.way(id)}` : ''}
-      ${mix && elements.length > 2 ? `<h3>Ways to make it</h3><ul class="ways">${waysToMake(id).map((pair) => `<li>${pair.map((p) => this.link(p)).join('<i>+</i>')}</li>`).join('')}</ul>` : ''}
+      ${mix && elements.length > 2 ? `<h3>Ways to make it</h3><ul class="ways">${waysToMake(id).map((pair) => `<li>${pair.map((p) => this.link(p)).join('<i>+</i>')}</li>`).join('')}</ul>
+        <h3>What makes each part</h3><ul class="ways">${this.partsOf(id).map((part) => `<li>${this.partsOf(part).map((p) => this.link(p)).join('<i>+</i>')}<i>=</i>${this.link(part)}</li>`).join('')}</ul>` : ''}
       ${grows.length ? `<h3>Builds into</h3><ul class="ways">${grows.map((big) => `<li><i>+</i>${this.partners(id, big).map((other) => this.link(other)).join('<i>or</i>')}<i>=</i>${this.link(big)}</li>`).join('')}</ul>` : ''}
       ${tierOf(id) === 2 ? '<p>Two tier 2 jutsu that share no element let you choose the tier 3 form, and the fourth element stays inside as an echo.</p>' : ''}
       ${tierOf(id) === 3 ? '<p>Two mastered tier 3 jutsu can still mix: you keep one form with its ultimate, and its hits set off echoes of the elements it takes in.</p>' : ''}`;

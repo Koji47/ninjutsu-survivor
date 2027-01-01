@@ -286,6 +286,21 @@ for (const id of ['lanterns', 'thief', 'slaughter', 'untouched', 'artful', 'capt
   });
 }
 
+test('the shadow twin stays beside the body, however fast and wherever the player runs', () => {
+  const w = quiet();
+  w.relics.add('twin');
+  w.relics.add('step');
+  w.mods.speed = 2;
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    for (let f = 0; f < 60; f++) {
+      if (f === 30) { w.relics.dash.artWait = 0; w.arts.press(w.relics.dash); }
+      frames(w, 1, { x, y });
+      const { twin } = w.relics, far = Math.hypot(twin.x - w.player.x, twin.y - w.player.y);
+      assert.ok(far < 36, `${far} away on frame ${f}`);
+    }
+  }
+});
+
 test('every unique ability can be taken and played with', () => {
   for (const id of Object.keys(RELICS)) {
     const w = quiet();

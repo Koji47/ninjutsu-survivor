@@ -1,5 +1,5 @@
 // Pictures of the real page: node shot.mjs <scene> <out.png> [width] [height] [touch]
-// Scenes: captain:<kind>, prize, trophy (won from a captain), trophies (a boss's choice), made:<a>&<b> (the moment of combining), mastered, title, guide:<tab>:<pixels down>, play:<ids with levels, such as fire5,steam35,ice3+fire4>, boss, cards, relics, forge, chart:<held>:<picked>, pause, settings, result
+// Scenes: captain:<kind>, prize, trophy (won from a captain), trophies (a boss's choice), made:<a>&<b> (the moment of combining), mastered, title, guide:<tab>:<pixels down>, twin[:up] (the shadow twin on the run), play:<ids with levels, such as fire5,steam35,ice3+fire4>, boss, cards, relics, forge, chart:<held>:<picked>, pause, settings, result
 import { launch } from './browser.mjs';
 import { serve } from './serve.mjs';
 const [, , scene = 'title', out = 'test-results/shot.png', W = 1280, H = 720, touch] = process.argv;
@@ -19,7 +19,7 @@ if (scene.startsWith('guide')) {
 } else if (scene !== 'title') {
   console.log(await page.evaluate(async ({ scene }) => {
     const { jutsuAt } = await import('/js/sim/progression.js'), { JUTSU } = await import('/js/data/jutsu.js');
-    const [kind, given, time = '300'] = scene.split(':'), held = (kind !== 'captain' && given) || 'fire5,typhoon3,lightning4,ice5,steam3';
+    const [kind, given, time = '300'] = scene.split(':'), held = (kind !== 'captain' && kind !== 'twin' && given) || 'fire5,typhoon3,lightning4,ice5,steam3';
     const { game, actions, scene: view, screens } = window.ninja;
     actions.start('fire');
     // fire5: every element at 5. steam35: fire at 3, water at 5. ice35+fire4: has absorbed fire.
@@ -51,6 +51,7 @@ if (scene.startsWith('guide')) {
     if (kind === 'prize') { w.setHeld([]); w.gems.item('magnet', w.player.x - 200, w.player.y + 20); w.gems.item('trophy', w.player.x + 190, w.player.y); w.gems.item('greattrophy', w.player.x + 30, w.player.y - 190); w.gems.item('trophy', w.player.x + 1500, w.player.y + 300); run(60); }
     if (kind === 'fall') { w.setHeld([]); const i = w.spawner.captain({ x: w.player.x + 180, y: w.player.y - 40 }); w.combat.hit(i, 1e9, {}); run(14); }
     if (kind === 'trophy') { w.trophies.take('dash'); w.trophies.take('store'); w.trophies.take('burst'); run(12); w.arts.press(w.relics.dash); run(20); }
+    if (kind === 'twin') { w.relics.add('twin'); w.setHeld([]); for (let f = 0; f < 40; f++) { w.player.hp = 80; w.step(1 / 60, { x: given === 'up' ? 0 : 1, y: given === 'up' ? -1 : 0 }); view.draw(w, 1 / 60); } }
     if (kind === 'ultimate') game.mode = 'playing';
     if (kind === 'trophies') { w.trophies.offers.push(['dash', 'might', 'life']); game.mode = 'playing'; }
     if (kind === 'cards') { w.levelsPending = 1; w.mods.luck = 1; game.mode = 'playing'; }

@@ -281,6 +281,7 @@ em { font-style: normal; }
 #chartlines ellipse { fill: none; stroke: #cfc5b0; stroke-width: 2; }
 #chartlines .into { stroke-width: 3; stroke-dasharray: 2 8; stroke-linecap: round; }
 #chartlines .wait { stroke-width: 3; opacity: .6; }
+#chartlines .part { stroke-width: 2; opacity: .55; }
 #chartlines .way { stroke-dasharray: 14 5; animation: flow .7s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -19; } }
 #chartrings { position: relative; }

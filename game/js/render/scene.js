@@ -418,7 +418,7 @@ export class Scene {
     }
   }
 
-  /** The shadow twin, a dark double at the player's heels. */
+  /** The shadow twin, a dark double at the player's shoulder. */
   twin({ relics: { twin }, player: p }) {
     if (!twin || p.fade >= 1) return;
     this.put('shadow', twin.x, twin.y + 21, 0.8, 0.8, 0, 'shadow', 0.4, 0);

@@ -4,6 +4,7 @@
 import { RELICS } from '../data/quests.js';
 
 const DRUM_EVERY = 8;
+const TWIN = { beside: 30, behind: 8 }; // where the shadow twin stands: to the side of the player's body, and a little further back
 const SOULS_EVERY = 25;
 const CRAWL = 2; // seconds that time slows for after a hit, with the hourglass
 
@@ -30,7 +31,7 @@ export class Relics {
     this.found.add(id);
     if (id === 'step') this.dash = { ...this.source('step'), art: STEP, artWait: 0 };
     if (id === 'fox') this.companion = this.source('fox');
-    if (id === 'twin') this.twin = { x: world.player.x, y: world.player.y, side: 1 };
+    if (id === 'twin') this.twin = { x: world.player.x, y: world.player.y, dx: 0, side: 1 };
     if (id === 'luck') world.rerolls += 3;
     this.refresh();
   }
@@ -89,9 +90,10 @@ export class Relics {
     const { world, twin } = this, p = world.player;
     this.crawl -= dt;
     if (twin) {
-      const follow = 1 - Math.exp(-5 * dt);
-      twin.x += (p.x - Math.cos(p.facing) * 58 - twin.x) * follow;
-      twin.y += (p.y - Math.sin(p.facing) * 42 - twin.y) * follow;
+      // It keeps its place beside the player's body at any speed. Only the change of shoulder takes a moment.
+      twin.dx += (-p.side * TWIN.beside - twin.dx) * (1 - Math.exp(-12 * dt));
+      twin.x = p.x + twin.dx;
+      twin.y = p.y - TWIN.behind;
       twin.side = p.side;
     }
     if (this.has('drum') && (this.beat -= dt) <= 0) {
