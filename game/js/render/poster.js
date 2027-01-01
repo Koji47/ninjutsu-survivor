@@ -83,7 +83,7 @@ export function paintPoster(canvas) {
   for (const [dx, dy, scale, alpha] of gates) place('torii', 0, cx + dx * 260 * unit, ground + (dy - 92 * scale) * unit, scale * unit, false, alpha);
 
   for (const [dx, dy, scale] of [[-1.2, -335, 0.95], [-0.98, -575, 0.8], [1.12, -500, 1.25], [1.42, -330, 0.9]]) {
-    place('kubi', dx > 0 ? 0 : 1, cx + dx * 235 * unit, ground + dy * unit, scale * 1.5 * unit, dx > 0);
+    place('bat', dx > 0 ? 0 : 1, cx + dx * 235 * unit, ground + dy * unit, scale * 1.5 * unit, dx > 0);
   }
 
   const gate = 1.5 * unit, gateX = cx + (wide ? 20 : 0) * unit;

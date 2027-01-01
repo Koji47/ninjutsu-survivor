@@ -220,16 +220,27 @@ function imp(p, f) {
   p.fill('dark', 'M-9 -5Q3 -2 14 -6Q12 2 3 2Q-6 2 -9 -5Z').fill('white', 'M-7 -5L-5 0L-3 -4ZM0 -4L2 1L4 -4ZM8 -5L9 0L12 -5Z');
 }
 
-/** Nukekubi: a head that has left its body. It flies jaw first, its hair streaming behind it like the tail of a comet. */
-function kubi(p, f) {
-  const w = f ? 3.5 : -3.5;
-  p.fill('hairRedDark', `M6 -19Q-9 -24 -20 ${-15 + w}Q-27 ${-13 + w} -35 ${-18 + w}Q-31 ${-8 + w} -25 ${-5 + w * 0.5}Q-33 ${-3 - w} -39 ${2 - w}Q-31 ${6 - w} -24 ${5 - w * 0.5}Q-28 ${10 + w * 0.6} -32 ${15 + w * 0.6}Q-20 ${17 + w * 0.4} -11 11L2 13Z`);
-  p.line('hairRed', 3.6, `M-6 -14Q-17 -17 -27 ${-13 + w}M-9 -2Q-20 -4 -31 ${1 - w}M-9 6Q-17 8 -25 ${11 + w * 0.6}`);
-  p.fill('lime', 'M-5 -7L-15 -13Q-16 -3 -6 2Z').fill('limeDark', 'M-6 -5L-12 -9Q-12 -3 -6 0Z'); // ear
-  p.fill('lime', 'M-9 -5Q-9 -20 6 -20Q22 -19 23 -6Q23 1 20 5L19 12Q9 19 -2 13Q-9 7 -9 -5Z').fill('limeDark', 'M-9 -4Q-5 7 6 8Q15 9 20 5L19 12Q9 19 -2 13Q-9 7 -9 -4Z');
-  p.fill('hairRedDark', 'M-9 -6Q-11 -22 7 -22Q19 -22 22 -12Q14 -18 8 -15Q2 -17 -2 -11Q-5 -11 -6 -5Z').fill('hairRed', 'M2 -20Q-2 -29 6 -32Q5 -28 10 -28Q13 -24 9 -20Z').line('gold', 2.6, 'M2 -21.4L10.6 -21.4'); // fringe and topknot
-  glower(p, 4, 16, -6.4, 3.2);
-  p.fill('dark', 'M-3 2Q9 -1 21 2Q21 11 14 12Q4 13 -1 9Z').fill('white', 'M-1 2L2 6.6L5 1.2ZM13 1.2L16 6.6L19.4 1.8ZM3 11.6L6 5.6L9 12ZM10.6 12L13.4 6L16 11Z');
+/** One leathery wing of the bat, from the shoulder at (0, 0): three fingers with skin stretched between them. `up` raises it. */
+function batWing(p, x, y, side, up) {
+  p.at(x, y, 0, [side, 1], () => p.at(0, 0, up ? -0.5 : 0.3, 1, () => {
+    p.fill('wineDark', 'M-3 -4Q8 -17 20 -17L36 -9Q32 -2 33 8Q27 3 22 5Q19 7 18 14Q13 7 8 8Q3 8 -2 7Z');
+    p.fill('wine', 'M2 -3Q9 -12 19 -13Q17 -3 18 7Q12 2 3 4Z').line('wine', 2.2, 'M20 -16Q23 -6 22 2M21 -16Q29 -9 31.6 3');
+    p.fill('bone', 'M17 -16L20 -24L23.4 -15.6Z'); // the claw at the bend
+  }));
+}
+
+/** Nobusuma: a night bat as round as a ball, all ears and fangs. It comes in swarms. */
+function bat(p, f) {
+  p.at(-1, f ? 2 : -2, 0, 0.9, () => {
+    batWing(p, -8, 0, -1, !f);
+    batWing(p, 10, 0, 1, !f);
+    p.line('ochreDark', 2.6, 'M-3 13L-5 18M-3 13L0 18M7 13L5 18M7 13L10 18'); // feet
+    p.fill('wine', 'M-12 -8L-16 -29L-1 -16ZM6 -16L19 -30L17 -8Z').fill('rose', 'M-10 -12L-13 -23L-4 -15ZM9 -15L16.6 -24L15 -11Z');
+    p.fill('wine', 'M-13 -3Q-13 -17 2 -17Q17 -17 17 -3Q17 14 2 14Q-13 14 -13 -3Z').fill('wineDark', 'M-13 -3Q-10 7 2 8Q13 8 17 -2Q17 14 2 14Q-13 14 -13 -3Z');
+    p.fill('bone', 'M-5 9L-2 6L1 9L4 6L7 9L10 6Q10 14 2 14Q-4 14 -5 9Z'); // pale ruff
+    glower(p, -2, 10, -6, 3.3);
+    p.fill('dark', 'M-5 0Q4 2 13 0Q12 7 4 7Q-4 7 -5 0Z').fill('white', 'M-3.4 0.4L-1 6.6L1.4 1ZM6.6 1L9.2 6.6L11.4 0.4Z');
+  });
 }
 
 /** The thief: a tanuki with a straw hat, a striped tail and somebody else's sack. */
@@ -773,7 +784,7 @@ const fx = (draw, box, more = {}) => ({ draw, box, frames: 1, tinted: true, ...m
 /** Every sprite in the game. Its key is the name used everywhere else, and a demon's key matches its id in data/enemies.js. */
 export const SPRITES = {
   player: { ...art(player, 68, 7), halo: 2.6 },
-  imp: demon(imp, 38), kubi: demon(kubi, 44), gaki: demon(gaki, 44), skeleton: demon(skeleton, 38), hannya: demon(hannya, 52),
+  imp: demon(imp, 38), bat: demon(bat, 48), gaki: demon(gaki, 44), skeleton: demon(skeleton, 38), hannya: demon(hannya, 52),
   redoni: demon(redOni, 56), blueoni: demon(blueOni, 58),
   tengu: demon(tengu, 90), gasha: demon(gasha, 88), kyubi: demon(kyubi, 120), king: demon(king, 122),
   thief: demon(thief, 42),

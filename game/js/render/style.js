@@ -8,12 +8,12 @@ export const STYLE = {
   sprites: {
     cloth: '#273247', clothLight: '#5a6c8a', sash: '#c5301d', skin: '#ecdfc9', white: '#f7f2e6', bone: '#ece4d2', boneShade: '#c4b9a3',
     dark: '#171614', darkSoft: '#3a3733', metal: '#aaa69c', wood: '#6b5a49', gold: '#c79a35',
-    vermilion: '#d8432a', vermilionDark: '#98291a', hide: '#8b949a', hideDark: '#5a646b', ochre: '#d3ad66', ochreDark: '#94713a', plum: '#8a5479', plumDark: '#5b3453',
+    vermilion: '#d8432a', vermilionDark: '#98291a', hide: '#8b949a', hideDark: '#5a646b', ochre: '#d3ad66', ochreDark: '#94713a', wine: '#b23a5e', wineDark: '#6e1f3c',
     indigo: '#4a7ba6', indigoDark: '#2c5077', robe: '#4b4458', robeLight: '#7d7590', hair: '#26242a',
     eye: '#ff4a26', glare: '#ffd9a0', paper: '#f1e7cf', leaf: '#77736a', leafDark: '#4c4943', stone: '#a7a297', stoneDark: '#736f66',
     fur: '#f8f4ea', furShade: '#cbc4b6',
     moss: '#7ba05b', mossDark: '#4d6e3d', wisp: '#a5dbe6', wispDark: '#4796b3', lantern: '#eeb55a', lanternDark: '#c47a2c',
-    rose: '#cf7583', roseDark: '#93435a', lime: '#b5c265', limeDark: '#7d8a3c', hairRed: '#c2506a', hairRedDark: '#7c2340', teal: '#23988a', tealDark: '#11605a', tealLight: '#7fd0bd', umber: '#7a5240', umberDark: '#4d3128',
+    rose: '#cf7583', roseDark: '#93435a', teal: '#23988a', tealDark: '#11605a', tealLight: '#7fd0bd', umber: '#7a5240', umberDark: '#4d3128',
   },
   /** Effects, pickups and unique abilities, used to tint attack sprites. The colours of jutsu are in data/jutsu.js. */
   magic: {

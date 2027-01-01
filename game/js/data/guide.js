@@ -30,7 +30,7 @@ export const CONDITIONS = {
 /** Every ordinary demon in the order it turns up, by its id in ENEMIES. Names are only here for those that come without a warning. */
 export const DEMONS = {
   imp: { name: 'Little oni', text: 'Walks straight at you. Weak alone, dangerous in a ring.' },
-  kubi: { name: 'Flying head', text: 'Fast and fragile. Large flocks sweep in from one side.' },
+  bat: { name: 'Night bat', text: 'Fast and fragile. Large flocks sweep in from one side.' },
   onibi: { text: 'Keeps its distance and spits a slow flame that follows you. Outrun the flame until it fades.' },
   gaki: { name: 'Hungry ghost', text: 'Slow, and takes a few more hits. It comes in crowds.' },
   kappa: { text: 'Throws bog water at the spot you are running to. Step out of the red circle.' },

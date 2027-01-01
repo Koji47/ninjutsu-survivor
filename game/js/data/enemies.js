@@ -6,7 +6,7 @@ import { RUN } from '../config.js';
 
 /** Enemy types and the 10-minute spawn plan. Sprites share each type's id. A `hint` is shown when a type first appears. */
 export const ENEMIES = {
-  kubi: { hp: 6, speed: 104, damage: 5, radius: 13, xp: 1, flies: true },
+  bat: { hp: 6, speed: 104, damage: 5, radius: 13, xp: 1, flies: true },
   imp: { hp: 10, speed: 62, damage: 7, radius: 15, xp: 1 },
   gaki: { hp: 20, speed: 57, damage: 8, radius: 16, xp: 2 },
   skeleton: { hp: 30, speed: 70, damage: 10, radius: 15, xp: 2 },
@@ -35,25 +35,25 @@ export const POPULATION = [[0, 22], [40, 50], [160, 150], [320, 300], [480, 450]
 /** What spawns from each time onward, as relative weights. */
 export const WAVES = [
   { from: 0, mix: { imp: 1 } },
-  { from: 25, mix: { imp: 3, kubi: 2 } },
-  { from: 65, mix: { imp: 3, kubi: 1.5, onibi: 0.35 } },
-  { from: 100, mix: { imp: 3, kubi: 1.5, gaki: 2, onibi: 0.3, kappa: 0.35 } },
-  { from: 140, mix: { gaki: 3, imp: 1, kubi: 1.5, skeleton: 2, hannya: 0.2, kappa: 0.35, karasu: 0.5 } },
-  { from: 220, mix: { skeleton: 4, imp: 1, kubi: 2, blueoni: 0.5, karasu: 0.6, kasa: 0.6, onibi: 0.3, hannya: 0.2 } },
+  { from: 25, mix: { imp: 3, bat: 2 } },
+  { from: 65, mix: { imp: 3, bat: 1.5, onibi: 0.35 } },
+  { from: 100, mix: { imp: 3, bat: 1.5, gaki: 2, onibi: 0.3, kappa: 0.35 } },
+  { from: 140, mix: { gaki: 3, imp: 1, bat: 1.5, skeleton: 2, hannya: 0.2, kappa: 0.35, karasu: 0.5 } },
+  { from: 220, mix: { skeleton: 4, imp: 1, bat: 2, blueoni: 0.5, karasu: 0.6, kasa: 0.6, onibi: 0.3, hannya: 0.2 } },
   { from: 300, mix: { skeleton: 3, gaki: 3, blueoni: 0.8, redoni: 0.5, chochin: 0.5, kasa: 0.4, kappa: 0.3, hannya: 0.2 } },
-  { from: 400, mix: { kubi: 4, skeleton: 3, blueoni: 0.8, redoni: 0.8, karasu: 0.8, rokuro: 0.6, chochin: 0.4, onibi: 0.3 } },
+  { from: 400, mix: { bat: 4, skeleton: 3, blueoni: 0.8, redoni: 0.8, karasu: 0.8, rokuro: 0.6, chochin: 0.4, onibi: 0.3 } },
   { from: 480, mix: { skeleton: 4, imp: 4, blueoni: 1, redoni: 1.4, ushioni: 0.25, rokuro: 0.5, kasa: 0.5, kappa: 0.3, hannya: 0.3 } },
-  { from: 560, mix: { redoni: 2, blueoni: 1.4, skeleton: 3, kubi: 3, gaki: 2, ushioni: 0.4, karasu: 0.8, chochin: 0.5, rokuro: 0.4, onibi: 0.3 } },
+  { from: 560, mix: { redoni: 2, blueoni: 1.4, skeleton: 3, bat: 3, gaki: 2, ushioni: 0.4, karasu: 0.8, chochin: 0.5, rokuro: 0.4, onibi: 0.3 } },
 ];
 
 /** One-off moments. `ring` closes in from all sides; `flock` comes from one side. */
 export const EVENTS = [
-  { at: 55, type: 'kubi', shape: 'flock', count: 24 },
+  { at: 55, type: 'bat', shape: 'flock', count: 24 },
   { at: 70, type: 'onibi', shape: 'flock', count: 5 },
   { at: 110, type: 'imp', shape: 'ring', count: 40 },
   { at: 125, type: 'kappa', shape: 'ring', count: 4 },
   { at: 155, type: 'karasu', shape: 'flock', count: 10 },
-  { at: 170, type: 'kubi', shape: 'flock', count: 45 },
+  { at: 170, type: 'bat', shape: 'flock', count: 45 },
   { at: 200, type: 'tengu', shape: 'boss' },
   { at: 235, type: 'kasa', shape: 'ring', count: 12 },
   { at: 260, type: 'gaki', shape: 'ring', count: 56 },
@@ -65,7 +65,7 @@ export const EVENTS = [
   { at: 460, type: 'skeleton', shape: 'ring', count: 80 },
   { at: 485, type: 'ushioni', shape: 'ring', count: 4 },
   { at: 500, type: 'kyubi', shape: 'boss' },
-  { at: 555, type: 'kubi', shape: 'flock', count: 60 },
+  { at: 555, type: 'bat', shape: 'flock', count: 60 },
   { at: 557, type: 'karasu', shape: 'flock', count: 30 },
   { at: 600, type: 'king', shape: 'boss' },
 ];
