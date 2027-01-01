@@ -4,6 +4,7 @@
 import { BOONS } from '../data/boons.js';
 import { growth } from '../data/growth.js';
 import { ELEMENTS, JUTSU, MAX_LEVEL } from '../data/jutsu.js';
+import { isMerged, mergedName, partsOf } from '../data/merges.js';
 import { RELICS } from '../data/quests.js';
 import { ultimateOf } from '../data/ultimates.js';
 import { STYLE } from '../render/style.js';
@@ -25,14 +26,18 @@ export function look(id) {
 /** The look of a held jutsu, or of anything with { id, levels }. */
 export const lookOf = (t) => {
   const plain = t.levels && growth(t).mastered ? look(`${t.id}-m`) : look(t.id), ultimate = ultimateOf(t);
+  if (isMerged(t)) { // both characters, in both colours
+    const [, ...others] = partsOf(t);
+    return { ...plain, name: mergedName(t), kanji: (ultimate?.kanji ?? plain.kanji) + others.map((p) => ultimateOf(p)?.kanji ?? JUTSU[p.id].kanji).join(''), second: look(`${others[0].id}-m`).color };
+  }
   return ultimate ? { ...plain, name: ultimate.name, kanji: ultimate.kanji } : plain;
 };
 /** The name to show for a held jutsu, as grown as it is. */
-export const title = (t) => (t.levels && growth(t).complete ? `Five-Element ${ultimateOf(t)?.name ?? JUTSU[t.id].name}` : lookOf(t).name);
+export const title = (t) => (t.levels && growth(t).complete && !isMerged(t) ? `Five-Element ${ultimateOf(t)?.name ?? JUTSU[t.id].name}` : lookOf(t).name);
 
 /** The kanji in its ink square. */
 function stamp({ kanji, color, second }, size, kind = '') {
-  return `<span class="emblem ${size} ${kind}" style="--c:${color};--d:${second ?? color}" lang="ja" aria-hidden="true">${kanji}</span>`;
+  return `<span class="emblem ${size} ${kind}" style="--c:${color};--d:${second ?? color}" lang="ja" aria-hidden="true">${kind.startsWith('merged') ? [...kanji].map((c) => `<i>${c}</i>`).join('') : kanji}</span>`;
 }
 /** The emblem of anything `look` knows, by id. */
 export const emblem = (id, size = '') => stamp(look(id), size, id.endsWith('-m') ? 'mastered' : '');
@@ -41,7 +46,7 @@ export const emblemOf = (t, size = '') => stamp(lookOf(t), size, kindOf(t));
 /** CSS classes for a jutsu that has grown into something more. */
 export const kindOf = (t) => {
   const { mastered, complete } = t.levels ? growth(t) : {};
-  return `${complete ? 'complete' : mastered ? 'mastered' : ''}${t.path ? ' ultimate' : ''}`;
+  return `${isMerged(t) ? `merged m${partsOf(t).length}` : complete ? 'complete' : mastered ? 'mastered' : ''}${t.path ? ' ultimate' : ''}`;
 };
 
 /** The level of each element inside a jutsu, one thin bar each in that element's colour. `rising` is an element about to go up. */

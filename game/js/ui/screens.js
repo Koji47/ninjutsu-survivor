@@ -8,6 +8,7 @@ import { COMBINE_LEVEL, effectText, ELEMENTS, isMix, JUTSU, tierOf } from '../da
 import { outcomes } from '../data/mixing.js';
 import { CAPTAINS } from '../data/captains.js';
 import { QUESTS, RELICS } from '../data/quests.js';
+import { isMerged, mergeStory } from '../data/merges.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { TROPHIES } from '../data/trophies.js';
 import { portrait } from '../render/atlas.js';
@@ -80,7 +81,7 @@ export class Screens {
       $('frenzy').hidden = !v;
       $('frenzy').textContent = `War drum ${v}`;
     });
-    this.set('ready', world.held.map((t) => t.id + (t.path ?? '') + JSON.stringify(t.levels)).join(), () => {
+    this.set('ready', world.held.map((t) => t.id + (t.path ?? '') + (t.merged?.length ?? '') + JSON.stringify(t.levels)).join(), () => {
       $('combinable').hidden = !pairs(world.held).some((p) => p.ready);
     });
     this.quest(world.quests.active);
@@ -246,7 +247,7 @@ export class Screens {
   /** The pause menu, with everything the player has gathered. */
   paused(world) {
     $('pausedheld').innerHTML = world.held.map((t) =>
-      `<li>${emblemOf(t)}<div><b>${title(t)}</b>${sides(t, { named: true })}<small>${effectText(t.id)}. ${compact(t.dealt)} damage.</small>${[t.mastered ? `${JUTSU[t.id].master.text} ${t.ultimate?.always ? t.ultimate.text : ''}` : nextStep(t), ...t.absorbed.map((e) => ECHOES[e])].filter(Boolean).map((n) => `<small>${n}</small>`).join('')}<small>${t.art.name}: ${t.art.text}</small></div></li>`).join('');
+      `<li>${emblemOf(t)}<div><b>${title(t)}</b>${sides(t, { named: true })}<small>${effectText(t.id)}. ${compact([t, ...t.others].reduce((sum, p) => sum + p.dealt, 0))} damage.</small>${[isMerged(t) ? mergeStory(t).join(' ') : t.mastered ? `${JUTSU[t.id].master.text} ${t.ultimate?.always ? t.ultimate.text : ''}` : nextStep(t), ...t.absorbed.map((e) => ECHOES[e])].filter(Boolean).map((n) => `<small>${n}</small>`).join('')}<small>${t.art.name}: ${t.art.text}</small></div></li>`).join('');
     const boons = boonLines(world.mods, startingMods());
     $('pausedboons').innerHTML = boons.join('') || '<li>No upgrades yet.</li>';
     $('pausedrelics').innerHTML = [...world.relics.found].map((id) => `<li>${emblem(`relic-${id}`, 'small')}<span><b>${RELICS[id].name}</b> ${id === 'feather' && world.relics.spent ? 'Used up.' : RELICS[id].text}</span></li>`).join('') || '<li>Finish a side quest to earn one.</li>';

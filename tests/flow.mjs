@@ -28,6 +28,14 @@ await page.click('#abilities button >> nth=0'); await page.waitForTimeout(250);
 assert.ok((await state(page)).waits[0] > 3, 'a click on a button works too');
 await page.waitForTimeout(2500);
 // Combine in the fight: fire + earth = lava, lava + water = stone.
+// Merging two ultimate forms from the combining panel, then taking on the form that leads.
+await page.evaluate(async () => { const { jutsuAt } = await import('/js/sim/progression.js'); const w = ninja.game.world; window.kept = w.held.map((t) => ({ ...t })); w.setHeld([jutsuAt('dragon', 5, { path: 'rider' }), jutsuAt('typhoon', 5, { path: 'eye' })]); });
+await page.keyboard.press('c'); assert.match(await page.textContent('#forgepairs'), /Typhoon Dragon Rider/);
+await page.click('#forgepairs [data-form=dragon]'); assert.match(await page.textContent('#forge .news b'), /Typhoon Dragon Rider/);
+await page.evaluate(() => { const w = ninja.game.world; w.levelsPending = 0; }); await page.keyboard.press('c'); await page.keyboard.press('1');
+assert.equal(await page.evaluate(() => ninja.game.world.arts.playing[0]?.escorts.length), 1);
+await page.evaluate(() => { const w = ninja.game.world; w.arts.cancel(); w.setHeld(window.kept); });
+
 // The chart: opens over the fight, goes back there, and combines from its own list.
 await page.keyboard.press('e'); assert.equal((await state(page)).mode, 'chart');
 assert.match(await page.textContent('#chartrings .now'), /Lava|Forest|Steam/);
@@ -79,7 +87,7 @@ assert.ok(await page.evaluate(() => !!ninja.game.world.arts.form), 'riding'); aw
 await page.evaluate(() => { ninja.game.world.setHeld(heldBefore); });
 before = await state(page); await page.keyboard.down('d'); await page.keyboard.press('Space'); await page.waitForTimeout(700); await page.keyboard.up('d');
 console.log('Shadow Step moved', Math.round((await state(page)).x - before.x));
-assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ninjutsu-survivor')).found.length), 4, 'discoveries are saved');
+assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('ninjutsu-survivor')).found.length), 6, 'discoveries are saved');
 await page.keyboard.press('p'); await page.click('#paused [data-act=chart]'); await page.keyboard.press('Escape'); assert.equal((await state(page)).mode, 'paused');
 await page.click('#paused [data-act=guide]'); await page.click('#guideback'); assert.equal((await state(page)).mode, 'paused');
 // Settings, from the pause menu: they work at once, and are remembered.
@@ -91,7 +99,7 @@ for (const id of ['autoAim', 'shake', 'map']) await page.click(`[data-set=${id}]
 await page.click('[data-set=view][data-value=far]');
 await page.focus('[data-level=music]'); for (let k = 0; k < 6; k++) await page.keyboard.press('ArrowLeft');
 const now = await read();
-assert.deepEqual([now.aim, now.shakes, now.map, now.saved.music, now.saved.view, now.saved.found.length], [false, false, false, 70, 'far', 4]);
+assert.deepEqual([now.aim, now.shakes, now.map, now.saved.music, now.saved.view, now.saved.found.length], [false, false, false, 70, 'far', 6]);
 assert.ok(now.width > first.width);
 await page.click('[data-set=map]'); await page.click('[data-set=view][data-value=normal]');
 await page.keyboard.press('Escape'); assert.equal((await state(page)).mode, 'paused');

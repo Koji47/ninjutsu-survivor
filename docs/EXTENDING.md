@@ -37,6 +37,8 @@ A sixth element would need its own jutsu, a mix with every element and every pai
 2. Name it as `script` in `data/arts.js` or `data/ultimates.js`.
 3. Set `moves: true` in `data/arts.js` if it carries the ninja. It then has to end where the ninja lands.
 
+Each tier 3 jutsu also says what it lends in a merge: `MERGES` in `data/merges.js`, its spark in `SPARKS` (`sim/merge-attacks.js`), and for a pressed form an escort in `ESCORTS` (`sim/escorts.js`), named after the script.
+
 An ultimate path that never stops uses `always` instead of `art`. Its attack goes in `sim/ultimate-attacks.js` and its drawing in `render/ultimate-art.js`.
 
 ## A new demon

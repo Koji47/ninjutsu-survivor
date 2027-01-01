@@ -8,6 +8,7 @@ import { ART_RULES, ARTS, FIVE_ART } from '../data/arts.js';
 import { BOONS, startingMods } from '../data/boons.js';
 import { buildStats, forceOf, growth } from '../data/growth.js';
 import { isPersistent, JUTSU, tierOf } from '../data/jutsu.js';
+import { isMerged, mergedName, partsOf } from '../data/merges.js';
 import { choosesPath, ultimateOf } from '../data/ultimates.js';
 import { Arts } from './arts.js';
 import { Attacks } from './attacks.js';
@@ -29,6 +30,17 @@ import { Trophies } from './trophies.js';
 
 const near = [];
 const JOY = [0, 0, 30, 60]; // health for making or mastering a jutsu of each tier
+
+/** Joins the live parts of a merged jutsu: each answers the others' hits, wears their colour and shares their effects. */
+function blend(live) {
+  const parts = [live, ...live.others], all = Object.assign({}, ...parts.map((t) => t.stats.fx));
+  for (const t of parts) {
+    t.sparks = parts.filter((o) => o !== t);
+    t.second = t.sparks[0].color;
+    for (const stats of [t.stats, t.always]) if (stats) stats.fx = { ...all, push: 0, ...stats.fx };
+  }
+  if (live.ultimate?.art) live.art = { ...live.art, name: mergedName(live) };
+}
 
 /**
  * One run of the game. Knows nothing about the browser: `step(dt, input)` advances it,
@@ -173,18 +185,18 @@ export class World {
 
   /**
    * Mixes two held jutsu into `form`, one of their outcomes. Returns { made, kind, before, after, card }:
-   * the live jutsu, 'new' or 'grown', the entry of the jutsu that grew as it was and as it is, and whether
+   * the live jutsu, 'new', 'grown' or 'merged', the entry of the jutsu that grew as it was and as it is, and whether
    * a free card came with it. Returns null if they are not ready.
    */
   combine(idA, idB, form) {
     const result = applyCombine(this.held, idA, idB, form);
     if (!result) return null;
-    const { id } = result.made, old = this.held.find((t) => t.id === id);
+    const { id } = result.made, old = result.kind !== 'merged' && this.held.find((t) => t.id === id);
     const before = old && { id, levels: old.levels, spare: old.spare, peak: old.peak, path: old.path, stats: old.stats };
     this.setHeld(result.held);
-    const card = !this.made.has(id); // only the first time, so that mixing cannot pay for itself forever
+    const key = partsOf(result.made).map((p) => p.id).sort().join('+'), card = !this.made.has(key); // only the first time, so that mixing cannot pay for itself forever
     if (card) this.levelsPending++;
-    this.made.add(id);
+    this.made.add(key);
     const made = this.held.find((t) => t.id === id);
     made.artWait = 0; // its secret art is ready at once
     this.celebrate(made);
@@ -219,21 +231,17 @@ export class World {
     p.invulnerable = Math.max(p.invulnerable, 0.8);
   }
 
-  /** Syncs live jutsu with { id, levels, spare, peak, path } entries, rebuilding stats and permanent attacks. */
+  /** Syncs live jutsu with { id, levels, spare, peak, path, merged } entries, rebuilding stats and permanent attacks. */
   setHeld(entries) {
-    const ids = entries.map((t) => t.id);
-    for (const old of this.held) if (!ids.includes(old.id)) this.attacks.removeFrom(old);
-    this.held = entries.map(({ id, levels, spare, peak, path }) => {
-      const live = this.held.find((t) => t.id === id) ?? this.newJutsu(id), entry = { id, levels, spare, peak, path }, ultimate = ultimateOf(entry);
-      const { step, mastered, absorbed, complete } = growth(entry);
-      return Object.assign(live, entry, {
-        level: step, mastered, absorbed, complete, ultimate,
-        art: ultimate?.art ? { ...ultimate.art, name: ultimate.name, kanji: ultimate.kanji, text: ultimate.text, moves: !!ultimate.art.lasts } : complete ? FIVE_ART : ARTS[id],
-        force: forceOf(entry), stats: buildStats(entry, this.mods), always: ultimate?.always && buildStats(entry, this.mods, ultimate.always),
-        color: mastered ? `${id}-m` : id, second: complete ? 'five' : mastered ? `${id}-m2` : `${id}-2`,
-      });
+    const old = this.parts, lives = (id) => old.find((t) => t.id === id) ?? this.newJutsu(id);
+    this.held = entries.map(({ id, levels, spare, peak, path, merged }) => {
+      const live = this.dress(lives(id), { id, levels, spare, peak, path, merged });
+      live.others = (merged ?? []).map((part) => this.dress(lives(part.id), { ...part, levels, spare, peak, merged: partsOf(live).filter((p) => p.id !== part.id) }));
+      if (live.others.length) blend(live);
+      return live;
     });
-    for (const live of this.held) {
+    for (const gone of old) if (!this.parts.includes(gone)) this.attacks.removeFrom(gone);
+    for (const live of this.parts) {
       if (!isPersistent(live.id) && !live.always) continue;
       this.attacks.removeFrom(live, true);
       if (isPersistent(live.id)) this.cast(live);
@@ -242,10 +250,24 @@ export class World {
     this.relics.refresh();
   }
 
+  /** Everything about a live jutsu that follows from its entry. */
+  dress(live, entry) {
+    const { id } = entry, ultimate = ultimateOf(entry), { step, mastered, absorbed, complete } = growth(entry);
+    return Object.assign(live, entry, {
+      level: step, mastered, absorbed, complete, ultimate, others: [], sparks: null,
+      art: ultimate?.art ? { ...ultimate.art, name: ultimate.name, kanji: ultimate.kanji, text: ultimate.text, moves: !!ultimate.art.lasts } : complete && !isMerged(entry) ? FIVE_ART : ARTS[id],
+      force: forceOf(entry), stats: buildStats(entry, this.mods), always: ultimate?.always && buildStats(entry, this.mods, ultimate.always),
+      color: mastered ? `${id}-m` : id, second: complete ? 'five' : mastered ? `${id}-m2` : `${id}-2`,
+    });
+  }
+
+  /** Every live jutsu, with the parts of a merge one by one. */
+  get parts() { return this.held.flatMap((t) => [t, ...t.others]); }
+
   /** Puts the attack of an ultimate path that never stops into the world. */
   addAlways(held) {
     const { always: stats } = held, { kind, damage, size, swarm, calm } = stats, { x, y, facing: angle } = this.player, n = swarm ? stats.count : 1;
-    for (let k = 0; k < n; k++) this.attacks.add(kind, held, { stats, damage, size, x, y, angle, fx: calm ? {} : { ...stats.fx, push: kind === 'seawall' ? 420 : 0 }, seed: k * 2.1, r: 1, persistent: true });
+    for (let k = 0; k < n; k++) this.attacks.add(kind, held, { stats, damage, size, x, y, angle, fx: calm ? {} : { ...stats.fx, push: kind === 'seawall' ? 420 : 0 }, blend: held.sparks?.[0] ?? null, second: calm ? `${held.id}-m2` : held.second, seed: k * 2.1, r: 1, persistent: true });
   }
 
   /** The live part of a jutsu: cooldowns and counters. `dealt` is kept in `totals`, so that it outlives the jutsu. */
@@ -254,7 +276,7 @@ export class World {
     totals[id] ??= 0;
     return {
       id, stats: null, cooldown: 0.3, casts: 0,
-      echoAt: 0, echoes: 0,
+      echoAt: 0, echoes: 0, sparkAt: 0, sparked: 0, others: [],
       artWait: ART_RULES.firstCharge,
       get dealt() { return totals[id]; },
       set dealt(value) { totals[id] = value; },
@@ -267,7 +289,7 @@ export class World {
   /** Casts every jutsu whose cooldown is over. A war drum doubles the pace, and the shadow twin repeats every third cast. */
   castAll(dt) {
     const { twin } = this.relics;
-    for (const held of this.held) {
+    for (const held of this.parts) {
       if (isPersistent(held.id)) continue;
       held.cooldown -= dt * (this.frenzy > 0 ? 2 : 1);
       if (held.cooldown > 0) continue;

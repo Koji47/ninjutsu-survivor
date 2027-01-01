@@ -51,7 +51,8 @@ Arrows point from a module to those that use it.
 | Object | File | What it is |
 | --- | --- | --- |
 | `World` | `sim/world.js` | One run. Start reading here |
-| Held jutsu | `world.held` | `{ id, levels, spare, peak, path }`, plus live values such as `stats` and `cooldown`, rebuilt by `setHeld` |
+| Held jutsu | `world.held` | `{ id, levels, spare, peak, path, merged }`, plus live values such as `stats` and `cooldown`, rebuilt by `setHeld` |
+| Part of a merge | `held.others` | A live jutsu of its own inside another one. `world.parts` lists them all, `data/merges.js` has the rules |
 | `Enemies` | `sim/enemies.js` | The crowd, as parallel typed arrays |
 | `Grid` | `sim/enemies.js` | Finds demons near a point or a line |
 | Attack | `sim/attacks.js` | A plain object with a `kind`. `BEHAVIOURS[kind]` moves it and `ART[kind]` draws it |

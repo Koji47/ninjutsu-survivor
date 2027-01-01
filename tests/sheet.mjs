@@ -12,9 +12,10 @@ const shots = [];
 for (const id of ids) {
   await page.evaluate(async ({ kind, id: what }) => {
     const { jutsuAt } = await import('/js/sim/progression.js'), { ELEMENTS } = await import('/js/data/jutsu.js');
-    const [full, path] = what.split('!'); // dragon5!rider: with an ultimate path
+    const [lead, other] = what.split('*'), [full, path] = lead.split('!'); // dragon5!rider: with an ultimate path. dragon5!rider*typhoon!eye: merged
     const id = full.replace(/\d/, ''), level = +(full.match(/\d/)?.[0] ?? 3), t = jutsuAt(id, Math.min(5, level));
     t.path = path;
+    if (other) { const [id2, path2] = other.split('!'), { JUTSU } = await import('/js/data/jutsu.js'); t.merged = [{ id: id2, path: path2 }]; for (const e of JUTSU[id2].elements) t.levels[e] = 5; }
     if (level > 5) t.levels = Object.fromEntries(ELEMENTS.map((e) => [e, 5]));
     const { game, actions, scene } = ninja;
     game.mode = 'title';

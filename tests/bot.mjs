@@ -63,7 +63,7 @@ export function fight(w, crowd = 9) {
 
 /**
  * Mixes whatever is ready, then takes cards, relics and the odd reroll. Returns what it made.
- * style: 'mix' raises both sides of a mix, 'oneside' only its strongest element, 'nomix' never mixes, 'tier2' stops at tier 2.
+ * style: 'mix' raises both sides of a mix, 'oneside' only its strongest element, 'nomix' never mixes, 'tier2' stops at tier 2. Set `w.botApart` to hold ultimate forms apart instead of merging them.
  */
 export function choose(w, style = 'mix') {
   const made = [];
@@ -72,7 +72,7 @@ export function choose(w, style = 'mix') {
       again = false;
       const size = (id) => JUTSU[id].elements.length, options = [];
       w.held.forEach((a, k) => w.held.slice(k + 1).forEach((b) => {
-        if (canCombine(a, b) && !(style === 'tier2' && tierOf(a.id) > 1)) for (const id of outcomes(a, b)) options.push({ a, b, id, fresh: size(id) > Math.max(size(a.id), size(b.id)), luck: w.random() });
+        if (canCombine(a, b) && !(style === 'tier2' && tierOf(a.id) > 1) && !(w.botApart && tierOf(a.id) > 2)) for (const id of outcomes(a, b)) options.push({ a, b, id, fresh: size(id) > Math.max(size(a.id), size(b.id)) || tierOf(a.id) === 3, luck: w.random() });
       }));
       // Something bigger first. Feeding and absorbing only while enough other jutsu are left.
       const best = options.filter((o) => o.fresh || w.held.length > 3).sort((p, q) => q.fresh - p.fresh || p.luck - q.luck)[0];

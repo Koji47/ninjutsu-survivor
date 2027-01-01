@@ -2,8 +2,10 @@
  * Secret arts: when they can be pressed, how they recharge, and the tools (Act) that every script works with.
  */
 import { ART_RULES, ARTS } from '../data/arts.js';
+import { MERGE_RULES } from '../data/merges.js';
 import { JUTSU, tierOf } from '../data/jutsu.js';
 import { ELEMENT_ARTS } from './arts-elements.js';
+import { ESCORTS } from './escorts.js';
 import { FUSION_ARTS } from './arts-fusions.js';
 import { ULTIMATE_ARTS } from './ultimate-arts.js';
 
@@ -124,7 +126,8 @@ export class Act {
 export class Arts {
   constructor(world) {
     this.world = world;
-    this.playing = []; // { act, held, script }
+    this.playing = []; // { act, held, script, escorts, closing }
+    this.closing = []; // { held, part }: secret arts of a merge's other parts, waiting for their turn at the end
     this.seen = new Set();
     this.queued = null; // a press that came a moment too early
   }
@@ -133,7 +136,7 @@ export class Arts {
   get owns() { return this.playing.some(({ act }) => !act.freed); }
 
   /** The form the ninja has taken on, while the player steers it: { act, held }. Everything else goes on meanwhile. */
-  get form() { return this.playing.find(({ act }) => act.art.lasts && !act.freed); }
+  get form() { return this.playing.find(({ act, closing }) => !closing && act.art.lasts && !act.freed); }
 
   /** How fast arts recharge, compared with normal. */
   get haste() { return this.world.mods.haste * (this.world.relics.has('scroll') ? 1.35 : 1); }
@@ -183,31 +186,55 @@ export class Arts {
       else if (this.ready(held) && !(held.art.moves && this.owns)) { this.queued = null; this.begin(held); }
     }
     if (this.owns) world.player.invulnerable = Math.max(world.player.invulnerable, 0.2);
-    for (const playing of [...this.playing]) if (playing.script.next(dt).done) this.end(playing);
+    for (const playing of [...this.playing]) {
+      for (const { script } of playing.escorts) script.next(dt);
+      if (playing.script.next(dt).done) this.end(playing);
+      else if (playing.act.art.lasts && playing.act.freed) this.leave(playing);
+    }
+    const [next] = this.closing;
+    if (next && !(next.part.art.moves && this.owns)) { this.closing.shift(); this.perform(next.held, next.part, true); }
   }
 
-  /** Starts the script of an art and its cooldown. */
+  /** Starts the art of `held` and its cooldown. */
   begin(held) {
-    const { world } = this, { art } = held, p = world.player;
-    const act = new Act(world, held, art), first = !this.seen.has(held.color); // a mastered form is announced again
-    this.seen.add(held.color);
     held.artWait = Math.max(0, held.artWait) + this.rest(held);
+    this.perform(held, held);
+  }
+
+  /** Starts the script of an art. `part` is `held` or another part of its merge, whose own art comes `closing`, at the end. */
+  perform(held, part, closing = false) {
+    const { world } = this, { art } = part, p = world.player;
+    const act = new Act(world, part, art), look = part.color + (part.others?.length ? '+' : ''), first = !this.seen.has(look); // a mastered form is announced again
+    this.seen.add(look);
     p.gesture = 0.3;
     act.stage.set({ dusk: 1 });
     if (!art.quiet) {
       world.sound(first ? 'cutin' : 'gather');
       world.fx.pop(p.x, p.y + 12, 'seal', act.color, 20, 74, 0.5, { spin: 2.4, ground: true });
     }
-    const playing = { act, held, script: SCRIPTS[art.script](act) };
+    const playing = { act, held, script: SCRIPTS[art.script](act), escorts: closing || !part.ultimate?.art ? [] : (part.others ?? []).filter((o) => o.ultimate?.art).map((o) => this.escort(o)), closing };
     this.playing.push(playing);
-    world.emit('art', { id: held.id, art, color: held.color, first });
+    world.emit('art', { id: part.id, art, color: part.color, first });
     playing.script.next(0);
   }
 
+  /** The pressed form of another part of a merge, which comes along beside the one that leads. */
+  escort(part) {
+    const act = new Act(this.world, part, { ...part.art, moves: false, power: part.art.power * MERGE_RULES.escortPower }), script = ESCORTS[part.art.script](act);
+    act.stage.set({ dusk: 0.3 });
+    script.next(0);
+    return { act, script };
+  }
+
+  /** The escorts of a form go when it does. */
+  leave({ escorts }) { for (const { act } of escorts.splice(0)) this.world.stage.dismiss(act.stage); }
+
   /** The script has finished: give back control, pull in nearby XP and report what it cut down. */
   end(playing) {
-    const { act, held } = playing, { world } = this;
+    const { act, held, closing } = playing, { world } = this;
     act.release();
+    this.leave(playing);
+    if (!closing) for (const part of held.others ?? []) if (!part.ultimate?.art) this.closing.push({ held, part });
     world.stage.dismiss(act.stage);
     this.playing.splice(this.playing.indexOf(playing), 1);
     if (!act.art.quiet) world.gems.attract(world.player.x, world.player.y, 300);
@@ -216,10 +243,12 @@ export class Arts {
 
   /** The run is over: drop everything where it stands. */
   cancel() {
-    for (const { act } of this.playing) {
-      act.release();
-      this.world.stage.dismiss(act.stage);
+    for (const playing of this.playing) {
+      playing.act.release();
+      this.leave(playing);
+      this.world.stage.dismiss(playing.act.stage);
     }
+    this.closing = [];
     this.playing = [];
     this.queued = null;
   }

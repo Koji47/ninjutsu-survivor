@@ -35,6 +35,12 @@ button.main { background: var(--red); border-color: var(--red); color: #fff; }
 }
 .emblem.mastered, .emblem.complete { border-color: var(--c); outline: 2px solid var(--d); outline-offset: -5px; background: linear-gradient(135deg, var(--c) 72%, var(--d) 0); text-shadow: 0 0 5px var(--c), 0 0 3px var(--c); }
 .emblem.complete { background: conic-gradient(#d8411e 20%, #2f66a3 0 40%, #5e9c86 0 60%, #8a5f38 0 80%, #c79a10 0); text-shadow: 0 0 6px var(--ink), 0 0 3px var(--ink); outline-color: #f2b81c; border-color: var(--ink); }
+.emblem.merged { grid-template-columns: auto auto; place-content: center; border-color: var(--ink); background: linear-gradient(135deg, var(--c) 50%, var(--d) 0); text-shadow: 0 0 4px var(--ink), 0 0 2px var(--ink); }
+.emblem.merged i { font-size: .6em; font-style: normal; }
+.emblem.merged i:first-child { translate: 1px -28%; }
+.emblem.merged i:nth-child(2) { translate: -1px 28%; }
+.emblem:is(.m3, .m4, .m5) i { font-size: .46em; translate: none; }
+.emblem.m5 i { font-size: .34em; }
 .halves { position: relative; }
 .emblem.small { width: 30px; height: 30px; font-size: 19px; }
 /* One bar of five for each element in a jutsu */
@@ -92,6 +98,10 @@ em { font-style: normal; }
 #abilities .sides { padding: 3px 4px; background: var(--paper); }
 #abilities :is(.mastered, .complete) .face { background: linear-gradient(135deg, var(--c) 72%, var(--d) 0); border-color: var(--d); }
 #abilities .complete .face { background: conic-gradient(#d8411e 20%, #2f66a3 0 40%, #5e9c86 0 60%, #8a5f38 0 80%, #c79a10 0); }
+#abilities .merged .face { background: linear-gradient(135deg, var(--c) 50%, var(--d) 0); }
+#abilities .merged .face i { font-size: 29px; text-shadow: 0 0 4px var(--ink), 0 0 2px var(--ink); }
+#abilities :is(.m3, .m4, .m5) .face i { width: 2.1em; font-size: 22px; line-break: anywhere; text-align: center; }
+#abilities .m5 .face i { font-size: 17px; }
 #abilities .ultimate .face { box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--d), 0 0 20px 6px var(--c); }
 #abilities .active .face { animation: active .5s infinite alternate; }
 @keyframes active { to { box-shadow: 0 0 0 3px var(--ink), 0 0 0 11px var(--d), 0 0 34px 12px var(--c); } }

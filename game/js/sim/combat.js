@@ -5,7 +5,9 @@ import { ECHO_EVERY } from '../data/growth.js';
 import { ELEMENTS } from '../data/jutsu.js';
 import { CAPTAIN_RULES } from '../data/captains.js';
 import { ENEMIES, ENEMY_IDS } from '../data/enemies.js';
+import { MERGE_RULES } from '../data/merges.js';
 import { ECHO } from './echoes.js';
+import { SPARKS } from './merge-attacks.js';
 
 const BURN_PER_SECOND = 3;
 const REACTION_DAMAGE = 15;
@@ -23,6 +25,7 @@ export class Combat {
     this.bursts = [];
     this.near = [];
     this.echoes = [];
+    this.sparks = [];
     this.quiet = false; // true while secondary damage lands, which sets off no echoes
   }
 
@@ -41,9 +44,13 @@ export class Combat {
     e.flash[i] = 0.1;
     if (source) source.dealt += dealt;
     world.fx.number(e, i, amount, critical ? 'critical' : source?.color ?? 'plain');
-    if (source?.absorbed?.length && !this.quiet && !attack?.echo && world.time >= source.echoAt) {
+    if ((source?.absorbed?.length || (source?.complete && source.others.length)) && !this.quiet && !attack?.echo && world.time >= source.echoAt) {
       source.echoAt = world.time + (source.complete ? ECHO_EVERY.all : ECHO_EVERY.some);
       this.echoes.push({ source, x: e.x[i], y: e.y[i] });
+    }
+    if (source?.sparks && !this.quiet && !attack?.echo && world.time >= source.sparkAt) {
+      source.sparkAt = world.time + MERGE_RULES.spark[attack?.kind === 'art' ? 'art' : 'other'];
+      this.sparks.push({ part: source.sparks[source.sparked++ % source.sparks.length], x: e.x[i], y: e.y[i] });
     }
     if (fx) this.applyEffects(i, fx, amount, ox, oy);
     if (e.hp[i] <= 0 || world.trophies.severs(i)) world.onKill(i, source, attack);
@@ -117,6 +124,9 @@ export class Combat {
     }
   }
 
+  /** Lets the parts of a merged jutsu answer each other's hits. */
+  spark() { for (const { part, x, y } of this.sparks.splice(0)) SPARKS[part.id](this.world, part, x, y); }
+
   /** Burn damage, then echoes and queued bursts. */
   step(dt) {
     const { world, near } = this;
@@ -134,6 +144,7 @@ export class Combat {
     }
     this.quiet = true;
     this.echo();
+    this.spark();
     for (const b of this.bursts.splice(0)) {
       if (b.color) world.fx.pop(b.x, b.y, 'puff', b.color, b.radius * 0.4, b.radius, 0.3, { rot: world.random() * 6 });
       const n = world.grid.query(b.x, b.y, b.radius, near);

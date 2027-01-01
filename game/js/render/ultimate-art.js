@@ -1,4 +1,6 @@
 /** How the ultimate paths that never stop look. The same rules as in attack-art.js. */
+import { MERGES } from '../data/merges.js';
+
 const TAU = Math.PI * 2;
 
 /** One drawing for each kind in sim/ultimate-attacks.js. They are part of ART in attack-art.js. */
@@ -105,10 +107,12 @@ export const ULTIMATE_ART = {
   /** A dragon's head over the shoulder and the fire that pours out of it. */
   breath(d, a) {
     const { spread } = a.stats, cos = Math.cos(a.angle), sin = Math.sin(a.angle), n = 46;
+    const other = a.blend && MERGES[a.blend.id].sprite; // in a merge, what the other part lends is breathed out too
     for (let k = 0; k < n; k++) {
       const t = (k / n + a.age * 1.9) % 1, side = Math.sin(k * 12.9 + Math.floor(k / n + a.age * 1.9) * 7.7), r = 46 + t * (a.r - 40), off = side * spread * (0.35 + t * 0.6);
       const x = a.x + Math.cos(a.angle + off) * r, y = a.y + Math.sin(a.angle + off) * r, s = 0.7 + t * 1.75;
-      d.put(k % 4 === 3 ? 'puff' : 'flame', x, y, s, s * 0.85, a.angle + off + side * 0.3, k % 3 === 0 ? 'flame' : k % 3 === 1 ? a.second : a.color, Math.min(1, (1 - t) * 3), 0.2);
+      if (other && k % 2) d.put(other, x, y, s * 1.1, s * 1.1, a.angle + off + a.age * 5 + k, k % 4 === 1 ? a.blend.color : a.color, Math.min(1, (1 - t) * 3), 0);
+      else d.put(k % 4 === 3 ? 'puff' : 'flame', x, y, s, s * 0.85, a.angle + off + side * 0.3, k % 3 === 0 ? 'flame' : k % 3 === 1 ? a.second : a.color, Math.min(1, (1 - t) * 3), 0.2);
     }
     d.put('glow', a.x + cos * 50, a.y + sin * 50, 2, 2, 0, a.second, 0.8, 1);
     d.put('dragon', a.x + cos * 12, a.y + sin * 12 - 8, 0.62, cos < 0 ? -0.62 : 0.62, a.angle, a.color, 1, 0);

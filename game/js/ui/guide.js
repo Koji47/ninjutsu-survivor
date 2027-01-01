@@ -12,6 +12,7 @@ import { BOSSES, CHAPTERS, CONDITIONS, DEMONS, PICKUPS } from '../data/guide.js'
 import { effectText, ELEMENTS, JUTSU, JUTSU_IDS, mixLevel, tierOf } from '../data/jutsu.js';
 import { QUESTS, RELICS } from '../data/quests.js';
 import { TROPHIES } from '../data/trophies.js';
+import { MERGES } from '../data/merges.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { inkSprite, portrait } from '../render/atlas.js';
 import { STYLE } from '../render/style.js';
@@ -74,7 +75,12 @@ const PAGES = {
       const paths = ULTIMATES[id].map((u) => `<div style="--c:${color}"><em>${u.art ? 'Press it' : 'Always on'}</em><b>${u.name}</b><p>${u.text}</p></div>`).join('');
       return `<li>${emblem(id, 'large')}<div><b>${name}</b><p>${text}</p><small>${recipe(elements)}</small></div><div class="paths">${paths}</div></li>`;
     }), 'wide'), `Mix any two tier 2 jutsu that hold these elements between them, with every element at ${mixLevel('steam')}. At ${mixLevel('dragon')} you choose one ultimate form and keep it for the run.`),
-    section('Five elements', '<p>Two mastered tier 3 jutsu can still join. The one you keep holds on to its ultimate form and absorbs the other\'s elements. With all five at level 5 it becomes a Five-Element jutsu, the strongest there is.</p>'),
+    section('Merging two ultimates', `<ul class="tips">
+      <li>Two tier 3 jutsu that both have their ultimate form can merge into one. It takes one slot, and it is stronger than the two apart.</li>
+      <li>Both keep their attacks, and hits of each one set off a piece of the other.</li>
+      <li>Forms that are always on stay on. Of two forms you press, you choose which one you take on, and the other comes along beside you.</li>
+      <li>A merge can take in more ultimates later. With all five elements inside it is stronger still.</li>
+    </ul><br>${entries(tier(3).map((id) => entry(emblem(`${id}-m`), JUTSU[id].name, `Lends ${MERGES[id].spark}.`, `Beside another pressed form: ${MERGES[id].escort}`)), 'tight')}`),
   ],
 
   demons: () => [

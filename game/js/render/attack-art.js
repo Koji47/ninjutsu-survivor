@@ -3,6 +3,7 @@
  * d.put(sprite, x, y, scaleX, scaleY, turn, color, alpha, glow).
  * Kinds in GROUND are drawn beneath enemies and stay see-through.
  */
+import { MERGES } from '../data/merges.js';
 import { ULTIMATE_ART } from './ultimate-art.js';
 
 const TAU = Math.PI * 2;
@@ -44,12 +45,32 @@ function ring(d, sprite, x, y, r, count, turn, scale, color, alpha, glow, face =
 /** Full strength at first, then gone by the end of the attack's life. */
 const fading = (a) => Math.min(1, (a.life / a.max) * 1.8);
 
+/** Pieces of the other part of a merge, carried round by an ultimate form that never stops. Dragon's Breath breathes them out instead. */
+export function blend(d, a) {
+  if (a.kind === 'breath') return;
+  const r = a.stats.orbit ?? (a.r > 30 ? a.r * 0.92 : 62), small = a.stats.swarm, { color, id } = a.blend, { sprite } = MERGES[id];
+  for (let k = 0; k < (small ? 1 : 8); k++) {
+    const t = a.age * (small ? 7 : 2.3) + a.seed + (k / 8) * TAU, lap = small ? 22 : r + Math.sin(a.age * 4 + k * 1.9) * 12, s = (small ? 0.4 : 0.72) * (1 + Math.sin(a.age * 6 + k) * 0.12);
+    d.put(sprite, a.x + Math.cos(t) * lap, a.y + Math.sin(t) * lap, s, s, t + Math.PI / 2, color, 0.9, 0);
+  }
+}
+
 /** Kinds of attack that lie on the ground, beneath the demons. */
 export const GROUND = new Set(['embers', 'crack', 'roots', 'cloud', 'vortex', 'pool', 'magma', 'winter']);
 
 /** One drawing for each kind in BEHAVIOURS (sim/attacks.js). */
 export const ART = {
   ...ULTIMATE_ART,
+
+  /** A small typhoon that stands on the ground, from a merge. */
+  gale(d, a) {
+    const p = presence(a, 0.15, 0.25), s = (a.r / 40) * p;
+    d.put('pit', a.x, a.y + 6, s * 0.9, s * 0.7, a.angle, a.color, 0.55 * p, 0);
+    for (let k = 0; k < 4; k++) {
+      const wide = s * (0.5 + k * 0.22) * (Math.sin(a.age * 24 + k * 2) > 0 ? 1 : -1);
+      d.put('coil', a.x + Math.sin(a.age * 9 - k) * 6, a.y + 14 - k * 24 * s * 0.5, wide, 0.55 + k * 0.16, 0, k % 2 ? a.second : a.color, 0.85 * p, 0);
+    }
+  },
 
   /** A fireball with a flickering tail. */
   bolt(d, a) {

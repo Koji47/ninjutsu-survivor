@@ -2,6 +2,7 @@
  * The attacks that are in the world, and what each kind of them does.
  */
 import { LIMITS } from '../config.js';
+import { mergeAttacks } from './merge-attacks.js';
 import { ultimateAttacks } from './ultimate-attacks.js';
 
 /**
@@ -390,7 +391,7 @@ export const BEHAVIOURS = {
   },
 };
 
-Object.assign(BEHAVIOURS, ultimateAttacks({ strike, strikeCircle, ticked, found, bird: BEHAVIOURS.bird }));
+Object.assign(BEHAVIOURS, ultimateAttacks({ strike, strikeCircle, ticked, found, bird: BEHAVIOURS.bird }), mergeAttacks({ strikeCircle, ticked }));
 
 /** Shards that fly out from a point. */
 export function scatter(world, a, x, y, count, damage, life = 0.6) {
@@ -401,7 +402,7 @@ export function scatter(world, a, x, y, count, damage, life = 0.6) {
 }
 
 /** Kinds that Duration keeps in the world for longer, and kinds that Flight speed makes faster. */
-const LINGERS = new Set(['embers', 'cloud', 'roots', 'vortex', 'tornado', 'crack', 'tree', 'pillars']);
+const LINGERS = new Set(['embers', 'cloud', 'roots', 'vortex', 'tornado', 'crack', 'tree', 'pillars', 'gale']);
 const FLIES = new Set(['bolt', 'blade', 'wave', 'shard', 'seeker', 'flood', 'feather']);
 
 /** The list of live attacks. Finished ones are kept in `spares` and used again, so a busy fight makes little garbage. */
@@ -423,7 +424,8 @@ export class Attacks {
       x: this.world.origin.x, y: this.world.origin.y, vx: 0, vy: 0, angle: 0, r: 0,
       life: 1, delay: 0, age: 0, tick: 0, pierce: 0, kills: 0, aim: 0, tx: 0, ty: 0,
       persistent: false, turned: false, homing: false, seeded: false, dead: false, trail: null,
-      color: source.color, second: source.second, echo: false, // `echo`: set off by an absorbed element, so it sets off nothing itself
+      color: source.color, second: source.second, echo: false, // `echo`: set off by an absorbed element or the other part of a merge, so it sets off nothing itself
+      blend: null, // the jutsu whose look is mixed into it
       seed: this.world.random() * 1000,
     }, props);
     if (LINGERS.has(kind)) a.life *= stats.lasting;

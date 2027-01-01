@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ARTS } from '../game/js/data/arts.js';
 import { startingMods } from '../game/js/data/boons.js';
-import { buildStats, forceOf, growth } from '../game/js/data/growth.js';
+import { buildStats, forceOf, growth, powerOf } from '../game/js/data/growth.js';
 import { COMBINE_LEVEL, ELEMENTS, isMix, JUTSU, JUTSU_IDS, MAX_LEVEL, mixLevel, tierOf } from '../game/js/data/jutsu.js';
+import { mergedName, MERGES, mergeStory, partsOf } from '../game/js/data/merges.js';
 import { jutsuOf, outcomes } from '../game/js/data/mixing.js';
 import { ENEMIES, EVENTS, WAVES } from '../game/js/data/enemies.js';
 import { RELICS } from '../game/js/data/quests.js';
@@ -13,7 +14,7 @@ import { applyCard, applyCombine, canCombine, drawCards, jutsuAt } from '../game
 import { wayTo, waysToMake } from '../game/js/sim/ways.js';
 import { World } from '../game/js/sim/world.js';
 import { RUN } from '../game/js/config.js';
-import { ULTIMATES } from '../game/js/data/ultimates.js';
+import { ultimateOf, ULTIMATES } from '../game/js/data/ultimates.js';
 import { rng } from './rng.mjs';
 
 const still = { x: 0, y: 0 };
@@ -32,6 +33,10 @@ function horde(w, count = 60) { for (let k = 0; k < count; k++) put(w, Math.cos(
 const same = (a, b, about) => assert.ok(Math.abs(a - b) < 1e-6, `${about} ${a} ${b}`);
 const levelsOf = (levels, extra = {}) => ({ id: jutsuOf(Object.keys(levels)), levels, spare: 0, peak: 0, ...extra });
 const mix = (a, b, form) => applyCombine([a, b], a.id, b.id, form);
+/** A mastered tier 3 jutsu that has taken its ultimate form. */
+const ultimate = (id, path) => jutsuAt(id, 5, { path });
+/** A jutsu at `level`, with an ultimate form if it is of tier 3. */
+const grown = (id, level) => jutsuAt(id, level, { path: ULTIMATES[id]?.[0].id });
 const strength = (t) => { const s = buildStats(t, startingMods()); return (isMix(t.id) ? 1 : s.count ?? 1) * s.damage * s.haste * (1 + s.crit) * (1 + (s.fx.crack ?? 0)); };
 
 test('there is exactly one jutsu for every set of up to three elements', () => {
@@ -46,7 +51,7 @@ test('there is exactly one jutsu for every set of up to three elements', () => {
 test('only jutsu of the same tier mix', () => {
   for (const a of JUTSU_IDS) for (const b of JUTSU_IDS) {
     if (a === b) continue;
-    const same = tierOf(a) === tierOf(b), result = mix(jutsuAt(a, 5), jutsuAt(b, 5));
+    const same = tierOf(a) === tierOf(b), result = mix(grown(a, 5), grown(b, 5));
     assert.equal(!!result, same, `${a} + ${b}`);
     if (same) assert.equal(tierOf(result.made.id), Math.min(3, tierOf(a) + 1), `${a} + ${b} goes up a tier`);
   }
@@ -57,14 +62,14 @@ test('every pair makes something, and never loses an element, a level, a mastery
     if (a === b || tierOf(a) !== tierOf(b)) continue;
     const low = mixLevel(a);
     for (const [la, lb] of [[low, low], [low, 5], [5, low], [5, 5]]) {
-      const x = jutsuAt(a, la), y = jutsuAt(b, lb), forms = outcomes(x, y);
+      const x = grown(a, la), y = grown(b, lb), forms = outcomes(x, y);
       assert.ok(forms.length >= 1 && forms.length <= 4, `${a} + ${b}: ${forms}`);
       for (const form of forms) {
         const { made, held } = mix(x, y, form);
         assert.equal(held.length, 1);
         for (const t of [x, y]) for (const [e, level] of Object.entries(t.levels)) assert.ok(made.levels[e] >= level, `${a} + ${b} loses ${e}`);
         assert.ok(JUTSU[made.id].elements.length >= Math.max(JUTSU[a].elements.length, JUTSU[b].elements.length));
-        assert.ok(forceOf(made) > Math.max(forceOf(x), forceOf(y)) * 1.05, `${a}${la} + ${b}${lb} = ${form} is no stronger`);
+        assert.ok(powerOf(made) > Math.max(powerOf(x), powerOf(y)) * 1.05, `${a}${la} + ${b}${lb} = ${form} is no stronger`);
         assert.deepEqual(mix(y, x, form).made.levels, made.levels, 'the order never matters');
       }
     }
@@ -113,7 +118,7 @@ test('a mastered tier 2 jutsu keeps its strength in tier 3', () => {
 test('more than three elements: absorbed ones echo, and all five at 5 make a Five-Element jutsu', () => {
   const forms = outcomes(jutsuAt('steam'), jutsuAt('crystal'));
   assert.equal(forms.length, 4);
-  const taken = mix(jutsuAt('typhoon', 5), jutsuAt('ironsand', 5), 'typhoon').made;
+  const taken = { ...jutsuAt('typhoon', 5), levels: Object.fromEntries(ELEMENTS.map((e) => [e, 5])) };
   assert.deepEqual([growth(taken).absorbed.sort(), growth(taken).complete], [['earth', 'lightning'], true]);
   assert.ok(forceOf(taken) >= 1.9 * forceOf(jutsuAt('typhoon', 5)));
   for (const element of ELEMENTS.filter((e) => !JUTSU.ice.elements.includes(e) && e !== 'earth')) {
@@ -143,6 +148,7 @@ test('cards stay valid over 400 random runs', () => {
       const [first] = cards, single = held.filter((t) => tierOf(t.id) === 1);
       if (single.length < 2 && held.length < RUN.slots) assert.ok(first.type === 'learn' || (first.type === 'level' && (isMix(first.id) || first.level <= COMBINE_LEVEL)), 'the first card leads to a mix or raises one');
       held = applyCard(held, cards[Math.floor(random() * 3)]);
+      held = held.map((t) => (tierOf(t.id) === 3 && growth(t).mastered && !t.path ? { ...t, path: ULTIMATES[t.id][Math.floor(random() * 2)].id } : t));
       const [a, b] = held.flatMap((x, k) => held.slice(k + 1).map((y) => [x, y])).find(([x, y]) => canCombine(x, y)) ?? [];
       if (b) { const forms = outcomes(a, b); held = applyCombine(held, a.id, b.id, forms[Math.floor(random() * forms.length)]).held; mixed++; }
       assert.equal(new Set(held.map((t) => t.id)).size, held.length);
@@ -157,7 +163,8 @@ test('each tier has its own mixing level: 3, 4 and 5', () => {
   assert.equal(mix(jutsuAt('lava', 3), jutsuAt('steam', 5)), null);
   assert.equal(mix(jutsuAt('lava', 4), jutsuAt('steam', 4)).made.id, 'stone');
   assert.equal(mix(jutsuAt('stone', 4), jutsuAt('dragon', 5)), null);
-  assert.ok(mix(jutsuAt('stone', 5), jutsuAt('dragon', 5), 'dragon'));
+  assert.equal(mix(jutsuAt('stone', 5), jutsuAt('dragon', 5)), null, 'ultimate forms come first');
+  assert.ok(mix(ultimate('stone', 'colossus'), ultimate('dragon', 'rider'), 'dragon'));
   assert.equal(mix(jutsuAt('fire', COMBINE_LEVEL - 1), jutsuAt('water', 5)), null);
   assert.equal(applyCombine([jutsuAt('fire'), jutsuAt('water')], 'fire', 'water', 'lava'), null);
 });
@@ -669,13 +676,60 @@ test('every tier 3 jutsu has two paths: offered once, when it is mastered, and k
   }
 });
 
-test('an ultimate form survives mixing with another tier 3 jutsu', () => {
-  const w = quiet();
-  w.setHeld([{ ...jutsuAt('dragon', 5), path: 'breath' }, { ...jutsuAt('stone', 5), path: 'colossus' }]);
-  const { made } = w.combine('dragon', 'stone', 'dragon');
-  assert.equal(made.path, 'breath');
-  assert.ok(w.attacks.list.some((a) => a.kind === 'breath'));
+// ---- Merging -----------------------------------------------------------------
+
+test('a merge keeps every part and every choice, and who leads is never a guess', () => {
+  for (const [a, pathsA] of Object.entries(ULTIMATES)) for (const [b, pathsB] of Object.entries(ULTIMATES)) if (a < b) for (const pa of pathsA) for (const pb of pathsB) {
+    const x = ultimate(a, pa.id), y = ultimate(b, pb.id), forms = outcomes(x, y);
+    assert.deepEqual(forms, outcomes(y, x));
+    assert.equal(forms.length, pa.art && pb.art ? 2 : 1);
+    for (const form of forms) {
+      const { made, kind } = mix(x, y, form), other = form === a ? y : x;
+      assert.deepEqual([made.id, kind, made.merged], [form, 'merged', [{ id: other.id, path: other.path }]]);
+      if (pa.art || pb.art) assert.ok(ultimateOf(made).art, 'a pressed form leads');
+      assert.ok(mergedName(made).startsWith(MERGES[other.id].as) && mergeStory(made).length >= 3);
+      assert.ok(powerOf(made) > (forceOf(x) + forceOf(y)) * 1.02, 'stronger than both apart');
+    }
+  }
 });
+
+test('a merge can take in a third jutsu, and a part can still be fed', () => {
+  const { held } = mix(ultimate('dragon', 'rider'), ultimate('typhoon', 'seawall'));
+  const three = applyCombine([...held, ultimate('stone', 'belt')], 'dragon', 'stone');
+  assert.deepEqual(partsOf(three.made).map((p) => p.id + p.path), ['dragonrider', 'typhoonseawall', 'stonebelt']);
+  const fed = applyCombine([...held, jutsuAt('firestorm', 4), jutsuAt('steam', 4)], 'firestorm', 'steam');
+  assert.deepEqual([fed.held.length, fed.made.id, fed.kind, fed.made.merged.length], [1, 'dragon', 'grown', 1]);
+  assert.ok(fed.made.spare > held[0].spare);
+});
+
+for (const [a, b] of [['dragon', 'typhoon'], ['stone', 'phoenix'], ['foxfire', 'avalanche'], ['steel', 'ironsand'], ['volcano', 'sacredtree']]) for (const pa of ULTIMATES[a]) for (const pb of ULTIMATES[b]) {
+  test(`merge: ${pa.id} and ${pb.id}`, () => {
+    for (const form of outcomes(ultimate(a, pa.id), ultimate(b, pb.id))) {
+      const heard = [], w = quiet((name, data) => name === 'art' && heard.push(data.id));
+      horde(w, 90);
+      w.enemies.hp.fill(1e5); // so that there is someone left for both parts
+      w.setHeld([ultimate(a, pa.id), ultimate(b, pb.id)]);
+      const { made } = w.combine(a, b, form), other = made.others[0], own = (kind) => w.attacks.list.filter((t) => t.kind === kind && t.persistent).length;
+      w.levelsPending = 0;
+      assert.equal(w.held.length, 1);
+      for (const t of w.parts) if (t.always) assert.ok(own(t.always.kind) > 0);
+      const before = w.attacks.list.length;
+      w.raise('area', 0.1);
+      assert.ok(w.attacks.list.length <= before, 'rebuilding adds nothing twice');
+      assert.ok(w.arts.press(made));
+      if (made.ultimate.art && other.ultimate.art) assert.equal(w.arts.playing[0].escorts.length, 1);
+      for (let f = 0; f < 1000 && (w.arts.playing.length || w.arts.closing.length); f++) { w.levelsPending = 0; w.player.hp = 100; w.step(1 / 60, { x: 1, y: 0 }); }
+      assert.deepEqual([w.arts.playing.length, w.stage.props.length, w.player.pose, w.player.fade], [0, 0, null, 0]);
+      assert.deepEqual(heard, other.ultimate.art ? [made.id] : [made.id, other.id], 'the other secret art closes');
+      assert.ok(w.parts.every((t) => t.dealt > 0), 'both parts fight');
+      assert.ok(Number.isFinite(w.player.x + w.player.y));
+      w.setHeld([]);
+      assert.equal(w.attacks.list.length, 0);
+    }
+  });
+}
+
+// ---- Each ultimate path ------------------------------------------------------
 
 for (const [id, paths] of Object.entries(ULTIMATES)) for (const { id: path, art, always } of paths) {
   test(`ultimate form: ${path}`, () => {

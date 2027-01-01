@@ -37,13 +37,24 @@ Only jutsu of the same tier mix.
 | --- | --- | --- |
 | Two elements | 3 | Tier 2 |
 | Two tier 2 jutsu | 4 | Tier 3 |
-| Two tier 3 jutsu | 5 | One of them, which absorbs the rest |
+| Two tier 3 jutsu, both with an ultimate form | 5 | A merge that is both, see [Merging](#merging-two-ultimate-forms) |
 
 - The result keeps every element and level. When both sides hold an element, its levels add up, and what goes past 5 still adds a little strength.
 - At most three elements shape a jutsu. Later ones are **absorbed**: its hits then set off that element's echo, such as a small explosion for fire.
 - Two tier 2 jutsu with no element in common let the player choose the tier 3 form.
 - A jutsu made for the first time in a run gives a free card. Its secret art is ready at once.
 - All five elements at 5 make a **Five-Element** jutsu, whose secret art is the Five-Element Seal unless it already has a pressed ultimate form.
+
+### Merging two ultimate forms
+
+Two tier 3 jutsu that have both taken their ultimate form become one, in one slot. Nothing is given up, and the merge can take in more later.
+
+- **Both attacks go on**, each at 0.8 of its strength before the other's elements are added. Shared elements become spare strength.
+- **Hits set each other off.** A hit of one part sets off a small piece of the other: typhoons, boulders, ghost lights, blades, feathers, fire bombs, icicles, young dragons, trees or iron sand.
+- **A form that is always on stays on**, and carries the other's colour and shape. Dragon's Breath merged with Typhoon breathes typhoons.
+- **Two pressed forms share one button.** The player chooses which one to take on. The other comes along: a Dragon Rider merged with Heart of the Typhoon rides inside a cyclone that pulses out typhoons.
+- A part that still has its secret art plays it at the end of the other's.
+- The name says what is inside, such as Typhoon Dragon Rider.
 
 ## Every jutsu
 

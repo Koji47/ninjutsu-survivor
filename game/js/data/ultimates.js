@@ -4,6 +4,7 @@
  *        steered with the movement keys, nothing can hurt it, and a second press ends it early.
  *        `swarm` puts `count` of them in the world; `calm` leaves out the jutsu's own effects.
  * `always`: an attack from sim/ultimate-attacks.js that never stops, on top of what the jutsu already does.
+ * `short`: the name to use inside a merge (data/merges.js), where the full one would read badly.
  * Scripts are in sim/ultimate-arts.js. `sprite` is the drawing on its card.
  */
 export const ULTIMATES = {
@@ -38,7 +39,7 @@ export const ULTIMATES = {
       always: { kind: 'wings', damage: 24, size: 150, feathers: 8, every: 0.55 } },
   ],
   volcano: [
-    { id: 'skyfall', name: 'The Sky Falls', kanji: '隕', sprite: 'sun', text: 'Burning rock rains on every demon in sight, and then the sky itself comes down.',
+    { id: 'skyfall', name: 'The Sky Falls', short: 'Falling Sky', kanji: '隕', sprite: 'sun', text: 'Burning rock rains on every demon in sight, and then the sky itself comes down.',
       art: { script: 'skyfall', cooldown: 22, power: 42 } },
     { id: 'heart', name: 'Heart of Magma', kanji: '溶', sprite: 'magma', text: 'You are the volcano. Lava floods the ground you walk on and fire bombs burst out of you.',
       always: { kind: 'magma', damage: 7.5, size: 62, bombs: 15, every: 0.3 } },

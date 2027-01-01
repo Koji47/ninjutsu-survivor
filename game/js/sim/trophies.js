@@ -83,7 +83,7 @@ export class Trophies {
   /** Where Shadow Step ends. */
   onStep(act) {
     const { world } = this, p = world.player;
-    if (this.has('quick')) for (const held of world.held) held.cooldown = 0;
+    if (this.has('quick')) for (const held of world.parts) held.cooldown = 0;
     if (!this.has('burst')) return;
     const { r, damage } = TROPHY_RULES.burst;
     act.burst(p.x, p.y, r, (damage * world.might) / act.power, { push: 420 });

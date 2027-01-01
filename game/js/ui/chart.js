@@ -3,6 +3,7 @@
  */
 import { forceOf, growth } from '../data/growth.js';
 import { COMBINE_LEVEL, effectText, ELEMENTS, isMix, JUTSU, JUTSU_IDS, tierOf } from '../data/jutsu.js';
+import { holderOf, isMerged, MERGES, mergeStory, partsOf } from '../data/merges.js';
 import { ULTIMATES } from '../data/ultimates.js';
 import { outcomes } from '../data/mixing.js';
 import { canCombine, jutsuAt } from '../sim/progression.js';
@@ -63,8 +64,12 @@ export class Chart {
     this.pick('');
   }
 
-  /** The held jutsu with this id, if any. */
-  has(id) { return this.held.find((t) => t.id === id); }
+  /** The held jutsu with this id, if any. A part of a merge is shown as it is on its own, with `inside` for the merge. */
+  has(id) {
+    const held = holderOf(this.held, id);
+    if (!held || !isMerged(held)) return held;
+    return { id, path: partsOf(held).find((p) => p.id === id).path, levels: Object.fromEntries(JUTSU[id].elements.map((e) => [e, held.levels[e]])), mastered: true, inside: held };
+  }
 
   /** Every mix one step away: from two held jutsu of the same tier, or with elements still to be learned. Ready ones come first. */
   reachable() {
@@ -113,7 +118,7 @@ export class Chart {
     const rising = this.held.filter((t) => nextStep(t)), rows = this.next.slice(0, this.held.length ? 7 : 5);
     return `${rising.length ? `<h3>Your mixes grow at</h3><ul class="grow">${rising.map((t) => `<li>${emblemOf(t, 'small')}<span><b>${title(t)}</b><small>${nextStep(t)}</small></span></li>`).join('')}</ul>` : ''}
       <h3>${this.held.length ? 'What you can make next' : 'Mix any two elements'}</h3><ul class="steps">${rows.map((n) => this.step(n)).join('')}</ul>
-      <p>Only jutsu of the same tier mix: two elements at level 3 make tier 2, and two of tier 2 at level 4 make tier 3. Raise every element in a mix to 5 to master it. A mastered tier 3 jutsu then takes one of two ultimate forms. Pick any jutsu to see what it needs.</p>`;
+      <p>Only jutsu of the same tier mix: two elements at level 3 make tier 2, and two of tier 2 at level 4 make tier 3. Raise every element in a mix to 5 to master it. A mastered tier 3 jutsu then takes one of two ultimate forms, and two of those merge into one that is both. Pick any jutsu to see what it needs.</p>`;
   }
 
   /** The panel for one jutsu: what it does at each step, how to make it and what it builds into. */
@@ -125,13 +130,13 @@ export class Chart {
         <li class="${held?.mastered ? 'done' : ''}" style="--c:${master.color}"><b>All at 5</b><span><strong>${master.name}.</strong> ${master.text}</span></li>${tierOf(id) === 3 ? `<li class="${held?.path ? 'done' : ''}" style="--c:${master.color}"><b>Ultimate</b><span>Choose one, for good:${ULTIMATES[id].map((u) => `<span class="way2${held?.path === u.id ? ' mine' : ''}"><strong>${u.name}</strong> (${u.art ? 'press' : 'always on'}). ${u.text}</span>`).join('')}</span></li>` : ''}</ol>`
       : `<ol class="path">${levels.map((line, k) => `<li class="${held && held.levels[id] > k ? 'done' : ''}"><b>Level ${k + 1}</b><span>${line}</span></li>`).join('')}</ol>`;
     return `<div class="about">${held ? emblemOf(held, 'large') : emblem(id, 'large')}<div><h3>${held ? title(held) : name(id)}</h3><small>Tier ${tierOf(id)}. ${mix ? `${listed(elements.map(name))}. ` : ''}${effectText(id)}.</small></div><button data-jutsu="" aria-label="Clear">Clear</button></div>
-      ${held ? sides(held, { named: true }) : ''}${held && nextStep(held) ? `<p><b>Next.</b> ${nextStep(held)}</p>` : ''}${known}
+      ${held ? sides(held, { named: true }) : ''}${held?.inside ? `<p><b>Merged into ${title(held.inside)}.</b> ${mergeStory(held.inside).join(' ')}</p>` : ''}${held && nextStep(held) ? `<p><b>Next.</b> ${nextStep(held)}</p>` : ''}${known}
       ${mix && !held ? `<h3>${this.held.length ? 'The way from what you have' : 'What it needs'}</h3>${this.way(id)}` : ''}
       ${mix && elements.length > 2 ? `<h3>Ways to make it</h3><ul class="ways">${waysToMake(id).map((pair) => `<li>${pair.map((p) => this.link(p)).join('<i>+</i>')}</li>`).join('')}</ul>
         <h3>What makes each part</h3><ul class="ways">${this.partsOf(id).map((part) => `<li>${this.partsOf(part).map((p) => this.link(p)).join('<i>+</i>')}<i>=</i>${this.link(part)}</li>`).join('')}</ul>` : ''}
       ${grows.length ? `<h3>Builds into</h3><ul class="ways">${grows.map((big) => `<li><i>+</i>${this.partners(id, big).map((other) => this.link(other)).join('<i>or</i>')}<i>=</i>${this.link(big)}</li>`).join('')}</ul>` : ''}
       ${tierOf(id) === 2 ? '<p>Two tier 2 jutsu that share no element let you choose the tier 3 form, and the fourth element stays inside as an echo.</p>' : ''}
-      ${tierOf(id) === 3 ? '<p>Two mastered tier 3 jutsu can still mix: you keep one form with its ultimate, and its hits set off echoes of the elements it takes in.</p>' : ''}`;
+      ${tierOf(id) === 3 ? `<h3>Merging</h3><p>Once it has its ultimate form it can merge with another tier 3 jutsu that has one. Both keep their attacks and their ultimate forms. Its part: hits of the other set off ${MERGES[id].spark}.${ULTIMATES[id].filter((u) => u.art).map((u) => ` Beside another pressed form, ${u.name} becomes this: ${MERGES[id].escort[0].toLowerCase()}${MERGES[id].escort.slice(1)}`).join('')}</p>` : ''}`;
   }
 
   /** What `id` has to be mixed with to make `big`. */
@@ -159,7 +164,7 @@ export class Chart {
   step({ a, b, id, ready }) {
     const half = (t) => `<span class="half">${emblemOf(t, 'small')}<span>${title(t)}<small>${t.unknown ? (this.held.length ? 'Learn' : '') : waiting(t).length ? `Raise ${listed(waiting(t))}` : 'Ready'}</small></span></span>`;
     const grows = id === a.id || id === b.id;
-    return `<li class="${ready ? 'ready' : ''}">${half(a)}<i>+</i>${half(b)}<i>=</i><span class="half end">${emblem(id, 'small')}<span>${name(id)}<small>${grows ? 'Grows' : `Then ${look(`${id}-m`).name}`}</small></span></span>${ready ? `<button data-pair="${a.id}+${b.id}" data-form="${id}">Combine</button>` : ''}</li>`;
+    return `<li class="${ready ? 'ready' : ''}">${half(a)}<i>+</i>${half(b)}<i>=</i><span class="half end">${emblem(id, 'small')}<span>${name(id)}<small>${tierOf(a.id) === 3 ? 'Merges both' : grows ? 'Grows' : `Then ${look(`${id}-m`).name}`}</small></span></span>${ready ? `<button data-pair="${a.id}+${b.id}" data-form="${id}">Combine</button>` : ''}</li>`;
   }
 
   // ---- The lines --------------------------------------------------------

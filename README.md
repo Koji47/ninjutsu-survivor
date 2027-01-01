@@ -46,7 +46,8 @@ Jutsu cast themselves. You steer, choose cards, decide what to mix, and press se
 3. Mix two elements at level 3 into a **tier 2** jutsu.
 4. Mix two tier 2 jutsu, with every element in them at 4, into a **tier 3** jutsu.
 5. Raise all its elements to 5 and choose one of two **ultimate forms**.
-6. Beat the Oni King, who arrives at 10:00.
+6. **Merge** two ultimate forms into one jutsu that is both, such as a Typhoon Dragon Rider.
+7. Beat the Oni King, who arrives at 10:00.
 
 On the way there are captains with trophies, demon gates to seal, side quests that reward unique abilities, and three more bosses. [Game design](docs/GAME_DESIGN.md) has every mix and rule.
 

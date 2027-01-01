@@ -5,7 +5,7 @@ import { VIEW_AREA } from '../config.js';
 import { CAPTAINS } from '../data/captains.js';
 import { ENEMIES, ENEMY_IDS, GATES } from '../data/enemies.js';
 import { JUTSU } from '../data/jutsu.js';
-import { ART, GROUND, lightning } from './attack-art.js';
+import { ART, blend, GROUND, lightning } from './attack-art.js';
 import { buildAtlas } from './atlas.js';
 import { pack, Renderer } from './gl.js';
 import { blow, edge, warning } from './hazard-art.js';
@@ -146,7 +146,10 @@ export class Scene {
   /** Everyday attacks, which step back while an art has the stage. */
   attacks({ attacks, arts, stage }, ground) {
     this.strength = arts.owns ? 1 - 0.6 * stage.dusk : 1;
-    for (const a of attacks.list) if (GROUND.has(a.kind) === ground && a.delay <= 0) ART[a.kind](this, a, attacks.world);
+    for (const a of attacks.list) if (GROUND.has(a.kind) === ground && a.delay <= 0) {
+      ART[a.kind](this, a, attacks.world);
+      if (a.blend && a.persistent) blend(this, a);
+    }
     this.strength = 1;
   }
 

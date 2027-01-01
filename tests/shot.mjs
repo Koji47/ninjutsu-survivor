@@ -24,6 +24,7 @@ if (scene.startsWith('guide')) {
     actions.start('fire');
     // fire5: every element at 5. steam35: fire at 3, water at 5. ice35+fire4: has absorbed fire.
     const read = (text) => {
+      if (text.includes('*')) { const [lead, ...rest] = text.split('*').map(read); return { ...lead, levels: Object.assign({}, lead.levels, ...rest.map((t) => t.levels)), merged: rest.map(({ id, path }) => ({ id, path })) }; } // dragon5!rider*typhoon5!eye: a merge
       const [, id, digits, extra] = text.match(/([a-z]+)(\d+)(?:\+(.*))?/), t = jutsuAt(id, +digits[0]);
       JUTSU[id].elements.forEach((e, k) => { t.levels[e] = +(digits[k] ?? digits[0]); });
       for (const [, e, level] of (extra ?? '').matchAll(/([a-z]+)(\d)/g)) t.levels[e] = +level;

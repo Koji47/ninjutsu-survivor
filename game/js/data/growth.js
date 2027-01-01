@@ -2,6 +2,7 @@
  * How levels turn into strength: what each element gives, how much climbing a tier is worth, and the final numbers of a jutsu.
  */
 import { ELEMENTS, isMix, JUTSU, MAX_LEVEL, tierOf } from './jutsu.js';
+import { isMerged, MERGE_RULES, partsOf } from './merges.js';
 
 /** What each level of an element above the first gives the whole jutsu, alone or mixed. */
 export const GIFTS = {
@@ -42,26 +43,31 @@ const STRENGTHS = new Set(['push', 'crack']);
  * Everything that follows from a jutsu's elements and their levels:
  * step       the level of its lowest element, among those that shape it
  * mastered   a mix whose elements are all at 5
- * absorbed   elements beyond the three that shape it
+ * absorbed   elements beyond the three that shape it, or that shape any part of a merge
  * complete   all five elements at 5: a Five-Element jutsu
  */
-export function growth({ id, levels }) {
+export function growth(held) {
+  const { id, levels } = held, shaped = partsOf(held).flatMap((p) => JUTSU[p.id].elements);
   const { elements } = JUTSU[id], step = Math.min(...elements.map((e) => levels[e]));
   return {
     step,
     mastered: isMix(id) && step >= MAX_LEVEL,
-    absorbed: Object.keys(levels).filter((e) => !elements.includes(e)),
+    absorbed: Object.keys(levels).filter((e) => !shaped.includes(e)),
     complete: ELEMENTS.every((e) => levels[e] >= MAX_LEVEL),
   };
 }
 
-/** How strong a jutsu is, compared with one element at level 1. `peak` is the best step it ever reached, so a new element never weakens it. */
+/** How strong a jutsu is, compared with one element at level 1. `peak` is the best step it ever reached, so a new element never weakens it. Of a merge, this is the strength of each part. */
 export function forceOf(held) {
   const { id, levels, spare = 0, peak = 0 } = held, { step, complete } = growth(held);
   const all = Object.values(levels), average = all.reduce((a, b) => a + b) / all.length;
-  return all.length * (1 + LEVEL_FORCE * (average - 1)) * (isMix(id) ? STEP_FORCE[Math.max(3, step, peak)] : 1)
-    * TIER_FORCE[tierOf(id)] * spareForce(spare) * (complete ? FIVE_FORCE : 1) * (1 + gift(levels, 'fire'));
+  const merged = isMerged(held), count = merged ? MERGE_RULES.force * JUTSU[id].elements.length : all.length, whole = complete ? (merged ? MERGE_RULES.complete : FIVE_FORCE) : 1;
+  return count * (1 + LEVEL_FORCE * (average - 1)) * (isMix(id) ? STEP_FORCE[Math.max(3, step, peak)] : 1)
+    * TIER_FORCE[tierOf(id)] * spareForce(spare) * whole * (1 + gift(levels, 'fire'));
 }
+
+/** How strong a jutsu is with all of its parts. */
+export const powerOf = (held) => forceOf(held) * partsOf(held).length;
 
 /** What one element has added to the jutsu so far, from its levels above the first. */
 const gift = (levels, element) => GIFTS[element].add * Math.max(0, (levels[element] ?? 1) - 1);
